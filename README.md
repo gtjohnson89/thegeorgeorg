@@ -11,20 +11,18 @@ python3 -m http.server 8766 --directory site
 # http://127.0.0.1:8766/
 ```
 
-## Fly
+## Hosting
 
-```bash
-fly deploy --ha=false
-```
+GitHub Pages (free). Every push to `main` publishes `site/` via `.github/workflows/pages.yml`. Custom domain is set by `site/CNAME`. (Moved off Fly on 2026-12-12.)
 
-App: `thegeorgeorg` (region `ord`). Live at https://thegeorgeorg.org and https://www.thegeorgeorg.org.
+GoDaddy DNS:
 
 | Type | Name | Value |
 |------|------|--------|
-| A | `@` | `66.241.124.24` |
-| AAAA | `@` | `2a09:8280:1::185:36b8:0` |
-| CNAME | `www` | `thegeorgeorg.fly.dev` |
-| CNAME | `_acme-challenge` | `thegeorgeorg.org.rk8dkd3.flydns.net` |
-| CNAME | `_acme-challenge.www` | `www.thegeorgeorg.org.rk8dkd3.flydns.net` |
+| A | `@` | `185.199.108.153` |
+| A | `@` | `185.199.109.153` |
+| A | `@` | `185.199.110.153` |
+| A | `@` | `185.199.111.153` |
+| CNAME | `www` | `gtjohnson89.github.io` |
 
-Outlook email DNS (MX / SPF / autodiscover / Microsoft 365 CNAMEs) stays on GoDaddy and must not be removed when changing A / AAAA / www.
+Outlook email DNS (MX / SPF / autodiscover / Microsoft 365 CNAMEs) stays on GoDaddy and must not be removed when changing A / www.
