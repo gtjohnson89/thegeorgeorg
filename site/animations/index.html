@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Animations — The George Org</title>
+  <meta name="description" content="Interactive 3D browser animations from The George Org.">
+  <meta name="theme-color" content="#f6f3ee">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="canonical" href="https://thegeorgeorg.org/animations/">
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    .tag {
+      display: inline-block;
+      margin-left: 8px;
+      padding: 2px 8px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--muted);
+      vertical-align: middle;
+    }
+    .tag.live {
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+    .meta {
+      margin-top: 6px;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 13px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <a class="brand" href="/">The George Org</a>
+      <nav class="nav" aria-label="Site">
+        <a href="/">Home</a>
+        <a href="/animations/" aria-current="page">Animations</a>
+        <a href="/contact/">Contact</a>
+        <a href="/privacy/">Privacy</a>
+      </nav>
+    </header>
+
+    <main>
+      <h1>Animations.</h1>
+      <p class="lede">Self-contained Three.js shorts built to autoplay and loop right in the browser on desktop and phone.</p>
+
+      <h2>Shorts</h2>
+      <ul class="products">
+        <li>
+          <strong><a href="/animations/purple-sea/">Purple Sea</a><span class="tag live">Live</span></strong>
+          <p>A girl dives into a glowing purple sea, rescues an orange octopus, carries it straight through a Catholic church service, and tosses it into a garden fountain.</p>
+          <p class="meta">66s loop · Three.js</p>
+        </li>
+        <li>
+          <strong>Mick Marzipan<span class="tag">Rendering</span></strong>
+          <p>A 5&prime;1&Prime; Long Island dockworker with a heart of gold gets kicked out by Sheila, hits the dock bar, passes out in Santa&rsquo;s sleigh, and wakes up under the Christmas tree.</p>
+          <p class="meta">96s loop · Three.js · /animations/mick/</p>
+        </li>
+      </ul>
+    </main>
+
+    <footer class="foot">
+      <span>© 2026 The George Org</span>
+      <span>
+        <a href="/privacy/">Privacy</a>
+        ·
+        <a href="/contact/">Contact</a>
+      </span>
+    </footer>
+  </div>
+</body>
+</html>
