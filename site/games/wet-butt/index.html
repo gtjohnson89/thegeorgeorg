@@ -1,0 +1,3047 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>Wet Butt</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: #67bfe8; touch-action: none;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  input, textarea {
+    user-select: text; -webkit-user-select: text;
+    touch-action: manipulation;
+    pointer-events: auto;
+    font-size: 16px;
+  }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+  /* HUD */
+  #hud {
+    position: fixed; inset: 0; pointer-events: none; z-index: 10;
+    padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)) 12px;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .top-bar {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+  }
+  .score-box {
+    background: rgba(10, 32, 54, 0.52); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    color: #fff; border-radius: 14px; padding: 7px 12px;
+    border: 1.5px solid rgba(255,255,255,0.22);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.18);
+  }
+  .score-main { font-size: 24px; font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; }
+  .score-best { font-size: 11px; font-weight: 600; opacity: 0.85; letter-spacing: 0.03em; margin-top: 2px; }
+  .score-player { font-size: 11px; font-weight: 800; opacity: 0.92; letter-spacing: 0.02em; margin-bottom: 2px; }
+
+  .right-controls {
+    display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
+  }
+  .btn-row { display: flex; align-items: center; gap: 6px; pointer-events: auto; }
+  .hud-btn {
+    background: rgba(10, 32, 54, 0.56); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    color: #fff; border: 1.5px solid rgba(255,255,255,0.28); border-radius: 12px;
+    padding: 7px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.18);
+    transition: transform 0.08s ease, background 0.15s ease;
+  }
+  .hud-btn:active { transform: scale(0.94); background: rgba(10, 32, 54, 0.8); }
+  .hud-icon-btn {
+    width: 44px; height: 44px; min-width: 44px; min-height: 44px;
+    padding: 0; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .hud-icon-btn svg { display: block; overflow: visible; }
+  .hud-icon-btn .music-slash { display: none; }
+  .hud-icon-btn.is-off .music-slash { display: block; }
+
+  .bottom-hint {
+    align-self: center;
+    background: rgba(10, 32, 54, 0.42); color: rgba(255,255,255,0.92);
+    border-radius: 999px; padding: 5px 14px; font-size: 12px; font-weight: 600;
+    letter-spacing: 0.02em; transition: opacity 0.4s ease;
+  }
+  .bottom-hint.hidden { opacity: 0; }
+
+  /* Thumb drag indicator */
+  #dragRing {
+    position: fixed; width: 72px; height: 72px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.45); background: rgba(255,255,255,0.08);
+    pointer-events: none; z-index: 12; transform: translate(-50%, -50%); display: none;
+  }
+  #dragKnob {
+    position: absolute; left: 50%; top: 50%; width: 24px; height: 24px; border-radius: 50%;
+    background: rgba(255,255,255,0.72); transform: translate(-50%, -50%);
+  }
+
+  /* Overlays */
+  .overlay {
+    position: fixed; inset: 0; z-index: 20;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+    padding: max(10px, env(safe-area-inset-top)) 12px max(10px, env(safe-area-inset-bottom));
+    text-align: center;
+    background: radial-gradient(circle at 50% 42%, rgba(12, 42, 72, 0.32), rgba(7, 24, 44, 0.64));
+    transition: opacity 0.25s ease;
+    overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: auto;
+  }
+  .overlay.hidden { display: none; }
+  .card {
+    background: rgba(255, 255, 255, 0.94); color: #12263a;
+    border-radius: 22px; padding: 14px 14px 12px; width: min(340px, 92vw);
+    box-shadow: 0 18px 44px rgba(0, 18, 42, 0.35);
+    border: 3px solid rgba(255, 255, 255, 0.95);
+    margin: auto 0;
+    flex-shrink: 0;
+  }
+  .game-title {
+    font-size: 32px; font-weight: 900; letter-spacing: -0.02em; line-height: 1.0;
+    color: #ff4f64; text-shadow: 0 3px 0 #ffd3d9; margin: 0 0 4px;
+  }
+  #titleOverlay .game-title { margin-bottom: 10px; }
+  .death-title {
+    font-size: 26px; font-weight: 900; line-height: 1.08; color: #0077b6;
+    margin: 0 0 4px;
+  }
+  .death-title.wet { color: #ff4757; }
+  .stat-row {
+    display: flex; justify-content: center; gap: 8px; margin: 0 0 10px;
+  }
+  .stat-pill {
+    flex: 1; background: #eef7fc; border-radius: 14px; padding: 10px 8px;
+    border: 1.5px solid #cde8f6;
+  }
+  .stat-label { font-size: 11px; text-transform: uppercase; font-weight: 700; color: #567794; letter-spacing: 0.05em; }
+  .stat-val { font-size: 24px; font-weight: 900; color: #12263a; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .play-btn {
+    width: 100%; border: none; border-radius: 16px; padding: 14px 18px;
+    background: linear-gradient(180deg, #ff6378, #e63950); color: #fff;
+    font-size: 18px; font-weight: 900; letter-spacing: 0.02em; cursor: pointer;
+    box-shadow: 0 6px 0 #b82338, 0 10px 20px rgba(230, 57, 80, 0.35);
+    transition: transform 0.08s ease;
+    flex-shrink: 0;
+  }
+  .play-btn:active { transform: translateY(3px); box-shadow: 0 3px 0 #b82338; }
+  .player-picker { margin: 0 0 8px; pointer-events: auto; }
+  .player-label {
+    font-size: 12px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
+    color: #0077b6; margin: 0 0 6px;
+  }
+  .player-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0 0 6px;
+  }
+  .player-btn {
+    min-height: 44px; border-radius: 12px; border: 2px solid #b7d7ea;
+    background: #eef7fc; color: #12263a; font-size: 16px; font-weight: 800;
+    cursor: pointer; pointer-events: auto; padding: 8px 6px;
+  }
+  .player-btn.selected {
+    background: #0077b6; color: #fff; border-color: #005f91;
+  }
+  #playerOther {
+    width: 100%; min-height: 44px; border-radius: 12px; border: 2px solid #b7d7ea;
+    background: #fff; color: #12263a; font-size: 16px; font-weight: 700;
+    padding: 10px 12px; outline: none; -webkit-appearance: none; appearance: none;
+  }
+  #playerOther:focus { border-color: #0077b6; }
+  .scoreboard {
+    text-align: left; margin: 0 0 10px; background: #eef7fc; border: 1.5px solid #cde8f6;
+    border-radius: 12px; padding: 6px 8px; max-height: 92px; overflow-y: auto;
+    pointer-events: auto; touch-action: pan-y;
+  }
+  .scoreboard-title {
+    font-size: 10px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
+    color: #567794; margin: 0 0 4px;
+  }
+  .score-row {
+    display: flex; justify-content: space-between; gap: 8px;
+    font-size: 12px; font-weight: 700; color: #12263a; line-height: 1.35;
+  }
+  .board-empty { font-size: 12px; font-weight: 600; color: #67839c; }
+  .death-player { font-size: 13px; font-weight: 800; color: #0077b6; margin: 0 0 8px; }
+</style>
+</head>
+<body>
+
+<audio id="songClip" preload="auto" playsinline>
+  <source src="./wet-butt-song.m4a" type="audio/mp4">
+  <source src="./wet-butt-song.mp3" type="audio/mpeg">
+</audio>
+
+<div id="hud">
+  <div class="top-bar">
+    <div class="score-box">
+      <div class="score-player" id="playerHud">Walker</div>
+      <div class="score-main" id="scoreText">0.0s</div>
+      <div class="score-best" id="bestText">BEST 0.0s</div>
+    </div>
+    <div class="right-controls">
+      <div class="btn-row">
+        <button class="hud-btn hud-icon-btn" id="muteBtn" type="button" aria-label="Music on" aria-pressed="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+            <path fill="currentColor" d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/>
+            <g class="music-slash">
+              <line x1="4.5" y1="19.5" x2="19.5" y2="4.5" stroke="#0a2036" stroke-width="3.8" stroke-linecap="round"/>
+              <line x1="4.5" y1="19.5" x2="19.5" y2="4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+            </g>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+  <div class="bottom-hint" id="hintPill">Drag anywhere to steer</div>
+</div>
+
+<div id="dragRing"><div id="dragKnob"></div></div>
+
+<div class="overlay" id="titleOverlay">
+  <div class="card">
+    <h1 class="game-title">WET BUTT</h1>
+    <div class="player-picker" id="playerPicker">
+      <div class="player-label">Who's playing?</div>
+      <div class="player-grid" id="playerGrid"></div>
+      <input id="playerOther" type="text" maxlength="20" inputmode="text" autocomplete="nickname" autocorrect="off" autocapitalize="words" spellcheck="false" placeholder="Other name…" enterkeyhint="done">
+    </div>
+    <div class="scoreboard" id="titleBoard"></div>
+    <button class="play-btn" id="startBtn" type="button">TAP TO BOUNCE</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="deathOverlay">
+  <div class="card">
+    <h2 class="death-title wet" id="deathTitle">Oh no! Wet Butt!</h2>
+    <div class="death-player" id="deathPlayer"></div>
+    <div class="stat-row">
+      <div class="stat-pill">
+        <div class="stat-label">Time</div>
+        <div class="stat-val" id="finalScore">0.0s</div>
+      </div>
+      <div class="stat-pill">
+        <div class="stat-label">Best</div>
+        <div class="stat-val" id="finalBest">0.0s</div>
+      </div>
+    </div>
+    <div class="scoreboard" id="deathBoard"></div>
+    <button class="play-btn" id="retryBtn" type="button">TAP TO RETRY</button>
+  </div>
+</div>
+
+<script src="./three.min.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  // =========================================================================
+  // 1. MUSIC ASSETS (recorded loop + tag; title clip stays on #songClip)
+  // =========================================================================
+  // Loop: chanted "wet butt" only, bar-cut. Prefer MP3 (M4A has ~14.7ms encoder pad).
+  const LOOP_URLS = ["./wet-butt-loop.mp3", "./wet-butt-loop.m4a"];
+  const TAG_URLS = ["./wet-butt-tag.mp3", "./wet-butt-tag.m4a"];
+  // Exact loop length (428352 samples @ 48000 Hz). Tag: "Everybody's got a big wet butt"
+  const LOOP_DURATION = 8.924;
+  const TAG_DURATION = 3.072;
+  const LOOP_BAR_OFFSETS = [0, 1.554, 3.039, 4.599, 6.039, 7.489];
+  const LOOP_FADE_SEC = 0.008;
+
+  // =========================================================================
+  // 2. AUDIO ENGINE (title HTML clip + WebAudio loop/tag)
+  // =========================================================================
+  const songClipEl = document.getElementById("songClip");
+  let audioCtx = null;
+  let masterGain = null;
+  let muted = false;
+  let audioUnlocked = false;
+  let loopBuffer = null;
+  let tagBuffer = null;
+  let pendingLoopBytes = null;
+  let pendingTagBytes = null;
+  let loopSource = null;
+  let loopGain = null;
+  let tagSource = null;
+  let tagGain = null;
+  let loopCtxStartTime = null;
+  let scheduledTagTime = null;
+  let loopPlaying = false;
+  let tagPlaying = false;
+  let wantGameplayMusic = false;
+  let musicGen = 0;
+  let deathCardWaitTimer = null;
+  let musicDeathTagReady = true;
+  let musicPreloadStarted = false;
+
+  function ensureAudioCtx() {
+    if (demoMode) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      audioCtx = new AC();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = muted ? 0 : 0.85;
+      masterGain.connect(audioCtx.destination);
+    }
+    return audioCtx;
+  }
+
+  function resumeAudioCtx() {
+    const ctx = ensureAudioCtx();
+    if (ctx && ctx.state === "suspended") {
+      ctx.resume().catch(() => {});
+    }
+    return ctx;
+  }
+
+  function applyMasterMute() {
+    if (masterGain && audioCtx) {
+      try {
+        masterGain.gain.cancelScheduledValues(audioCtx.currentTime);
+        masterGain.gain.setValueAtTime(muted ? 0 : 0.85, audioCtx.currentTime);
+      } catch (_) {}
+    }
+    if (songClipEl) songClipEl.muted = muted;
+  }
+
+  function unlockAudio() {
+    if (demoMode) return;
+    const ctx = resumeAudioCtx();
+    if (!audioUnlocked) {
+      audioUnlocked = true;
+      if (ctx) {
+        try {
+          const silent = ctx.createBuffer(1, 1, ctx.sampleRate || 22050);
+          const src = ctx.createBufferSource();
+          src.buffer = silent;
+          src.connect(ctx.destination);
+          src.start(0);
+        } catch (_) {}
+      }
+      if (gameState === "title" && !muted) {
+        playSongClip(false);
+      }
+    }
+    decodePendingBuffers().then(() => {
+      maybeStartQueuedGameplayMusic();
+    }).catch(() => {});
+  }
+
+  function playSongClip(restart) {
+    if (demoMode || muted || !songClipEl) return;
+    try {
+      if (restart) songClipEl.currentTime = 0;
+      songClipEl.muted = muted;
+      songClipEl.volume = 0.85;
+      const p = songClipEl.play();
+      if (p && p.catch) p.catch(() => {});
+    } catch (_) {}
+  }
+
+  function stopSongClip() {
+    if (!songClipEl) return;
+    try {
+      songClipEl.pause();
+      songClipEl.currentTime = 0;
+    } catch (_) {}
+  }
+
+  function decodeAudioBuffer(ctx, arrayBuffer) {
+    return new Promise((resolve, reject) => {
+      let settled = false;
+      const ok = (buf) => { if (!settled) { settled = true; resolve(buf); } };
+      const fail = (err) => { if (!settled) { settled = true; reject(err); } };
+      try {
+        if (ctx.decodeAudioData.length >= 2) {
+          ctx.decodeAudioData(arrayBuffer, ok, fail);
+        } else {
+          ctx.decodeAudioData(arrayBuffer).then(ok, fail);
+        }
+      } catch (e) {
+        fail(e);
+      }
+    });
+  }
+
+  async function fetchArrayFirst(urls) {
+    for (let i = 0; i < urls.length; i++) {
+      try {
+        const res = await fetch(urls[i]);
+        if (!res.ok) continue;
+        const arr = await res.arrayBuffer();
+        if (arr && arr.byteLength > 0) return arr;
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  function decodePendingBuffers() {
+    const ctx = audioCtx;
+    if (!ctx) return Promise.resolve();
+    const jobs = [];
+    if (!loopBuffer && pendingLoopBytes) {
+      jobs.push(decodeAudioBuffer(ctx, pendingLoopBytes.slice(0)).then((buf) => { loopBuffer = buf; }).catch(() => {}));
+    }
+    if (!tagBuffer && pendingTagBytes) {
+      jobs.push(decodeAudioBuffer(ctx, pendingTagBytes.slice(0)).then((buf) => { tagBuffer = buf; }).catch(() => {}));
+    }
+    return Promise.all(jobs);
+  }
+
+  function maybeStartQueuedGameplayMusic() {
+    if (wantGameplayMusic && gameState === "playing" && !loopPlaying && loopBuffer) {
+      startGameplayMusic();
+    }
+  }
+
+  function preloadMusicBuffers() {
+    if (musicPreloadStarted || demoMode) return;
+    musicPreloadStarted = true;
+    Promise.all([
+      fetchArrayFirst(LOOP_URLS),
+      fetchArrayFirst(TAG_URLS)
+    ]).then((pair) => {
+      pendingLoopBytes = pair[0] || pendingLoopBytes;
+      pendingTagBytes = pair[1] || pendingTagBytes;
+      return decodePendingBuffers();
+    }).then(() => {
+      maybeStartQueuedGameplayMusic();
+    }).catch(() => {});
+  }
+
+  function stopLoopNow() {
+    loopPlaying = false;
+    if (loopSource) {
+      try { loopSource.onended = null; } catch (_) {}
+      try { loopSource.stop(0); } catch (_) {}
+      try { loopSource.disconnect(); } catch (_) {}
+      loopSource = null;
+    }
+    if (loopGain) {
+      try { loopGain.disconnect(); } catch (_) {}
+      loopGain = null;
+    }
+    loopCtxStartTime = null;
+  }
+
+  function cancelDeathCardTimer() {
+    if (deathCardWaitTimer != null) {
+      clearTimeout(deathCardWaitTimer);
+      deathCardWaitTimer = null;
+    }
+  }
+
+  function cancelTagNow() {
+    tagPlaying = false;
+    scheduledTagTime = null;
+    if (tagSource) {
+      try { tagSource.onended = null; } catch (_) {}
+      try { tagSource.stop(0); } catch (_) {}
+      try { tagSource.disconnect(); } catch (_) {}
+      tagSource = null;
+    }
+    if (tagGain) {
+      try {
+        if (audioCtx) {
+          tagGain.gain.cancelScheduledValues(audioCtx.currentTime);
+          tagGain.gain.setValueAtTime(0, audioCtx.currentTime);
+        }
+      } catch (_) {}
+      try { tagGain.disconnect(); } catch (_) {}
+      tagGain = null;
+    }
+  }
+
+  function nextBarStopTime(ctxTime) {
+    if (loopCtxStartTime == null) return ctxTime;
+    const elapsed = ctxTime - loopCtxStartTime;
+    const pos = ((elapsed % LOOP_DURATION) + LOOP_DURATION) % LOOP_DURATION;
+    for (let i = 0; i < LOOP_BAR_OFFSETS.length; i++) {
+      const off = LOOP_BAR_OFFSETS[i];
+      if (off > pos + 0.002) return ctxTime + (off - pos);
+    }
+    return ctxTime + (LOOP_DURATION - pos);
+  }
+
+  function startGameplayMusic() {
+    if (demoMode) return;
+    wantGameplayMusic = true;
+    stopSongClip();
+    cancelDeathCardTimer();
+    cancelTagNow();
+    musicDeathTagReady = true;
+    const ctx = resumeAudioCtx();
+    if (!ctx) return;
+    preloadMusicBuffers();
+    if (!loopBuffer) {
+      decodePendingBuffers().then(() => { maybeStartQueuedGameplayMusic(); }).catch(() => {});
+      return;
+    }
+    stopLoopNow();
+    musicGen++;
+    const gen = musicGen;
+    loopGain = ctx.createGain();
+    loopGain.gain.value = 1;
+    loopGain.connect(masterGain);
+    loopSource = ctx.createBufferSource();
+    loopSource.buffer = loopBuffer;
+    loopSource.loop = true;
+    loopSource.loopStart = 0;
+    loopSource.loopEnd = LOOP_DURATION;
+    loopSource.connect(loopGain);
+    loopSource.onended = function () {
+      if (gen !== musicGen) return;
+      loopPlaying = false;
+    };
+    const t0 = ctx.currentTime;
+    try {
+      loopSource.start(t0);
+      loopCtxStartTime = t0;
+      loopPlaying = true;
+    } catch (_) {
+      loopPlaying = false;
+      loopCtxStartTime = null;
+    }
+  }
+
+  function stopGameplayMusic() {
+    wantGameplayMusic = false;
+    musicGen++;
+    cancelDeathCardTimer();
+    cancelTagNow();
+    stopLoopNow();
+  }
+
+  function cueDeathMusic() {
+    wantGameplayMusic = false;
+    cancelDeathCardTimer();
+    cancelTagNow();
+    musicDeathTagReady = false;
+
+    const skipToCard = function () {
+      musicDeathTagReady = true;
+    };
+
+    if (demoMode) {
+      stopLoopNow();
+      skipToCard();
+      return;
+    }
+
+    if (muted) skipToCard();
+
+    const ctx = ensureAudioCtx();
+    if (!ctx || !loopPlaying || !loopSource || loopCtxStartTime == null) {
+      stopLoopNow();
+      skipToCard();
+      return;
+    }
+
+    const now = ctx.currentTime;
+    const stopAt = Math.max(now + 0.004, nextBarStopTime(now));
+    const fadeFrom = Math.max(now, stopAt - LOOP_FADE_SEC);
+    try {
+      loopGain.gain.cancelScheduledValues(now);
+      loopGain.gain.setValueAtTime(loopGain.gain.value, fadeFrom);
+      loopGain.gain.linearRampToValueAtTime(0.0001, stopAt);
+      loopSource.stop(stopAt);
+    } catch (_) {
+      stopLoopNow();
+      skipToCard();
+      return;
+    }
+
+    scheduledTagTime = stopAt;
+    if (tagBuffer && masterGain) {
+      const gen = musicGen;
+      tagGain = ctx.createGain();
+      tagGain.gain.value = 1;
+      tagGain.connect(masterGain);
+      tagSource = ctx.createBufferSource();
+      tagSource.buffer = tagBuffer;
+      tagSource.loop = false;
+      tagSource.connect(tagGain);
+      tagSource.onended = function () {
+        if (gen !== musicGen) return;
+        tagPlaying = false;
+      };
+      try {
+        tagSource.start(stopAt);
+      } catch (_) {
+        cancelTagNow();
+        skipToCard();
+        return;
+      }
+    }
+
+    if (!musicDeathTagReady) {
+      const delayMs = Math.max(0, (stopAt - ctx.currentTime) * 1000);
+      deathCardWaitTimer = setTimeout(function () {
+        deathCardWaitTimer = null;
+        tagPlaying = !!(tagSource && scheduledTagTime != null);
+        musicDeathTagReady = true;
+        maybeShowDeathCard();
+      }, delayMs);
+    }
+  }
+
+  // =========================================================================
+  // 3. DETERMINISTIC PRNG & QUERY PARAMS
+  // =========================================================================
+  const urlParams = new URLSearchParams(window.location.search);
+  let demoMode = urlParams.has("t");
+  let seekFrozen = demoMode;
+
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function hash2D(ix, iz, seed) {
+    let h = (Math.imul(ix, 374761393) + Math.imul(iz, 668265263) + Math.imul(seed, 1442695041)) | 0;
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  }
+
+  let worldSeed = 133742;
+  let rng = mulberry32(worldSeed);
+
+  // =========================================================================
+  // 4. THREE.JS SCENE SETUP
+  // =========================================================================
+  const DEVICE_PR = window.devicePixelRatio || 1;
+  const HIGH_DPR = DEVICE_PR >= 2;
+  const renderer = new THREE.WebGLRenderer({
+    antialias: DEVICE_PR < 2,
+    powerPreference: "high-performance"
+  });
+  renderer.setPixelRatio(Math.min(DEVICE_PR, HIGH_DPR ? 1.5 : 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  if (THREE.SRGBColorSpace) renderer.outputColorSpace = THREE.SRGBColorSpace;
+  document.body.insertBefore(renderer.domElement, document.body.firstChild);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x78ccf2);
+  scene.fog = new THREE.FogExp2(0x8fd8f7, 0.0088);
+
+  const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.2, 280);
+
+  // Lighting: bright sunny beach sky
+  const hemiLight = new THREE.HemisphereLight(0xf0fbff, 0x3b8fb8, 1.15);
+  scene.add(hemiLight);
+
+  const sunLight = new THREE.DirectionalLight(0xfff8e8, 1.12);
+  sunLight.position.set(16, 44, 28);
+  scene.add(sunLight);
+
+  const rimLight = new THREE.DirectionalLight(0x9be2ff, 0.35);
+  rimLight.position.set(-20, 14, -30);
+  scene.add(rimLight);
+
+  // Sky dome gradient + horizon band + sun disc
+  function makeSkyDome() {
+    const c = document.createElement("canvas");
+    c.width = 16; c.height = 256;
+    const ctx = c.getContext("2d");
+    const g = ctx.createLinearGradient(0, 0, 0, 256);
+    g.addColorStop(0.0, "#2684d9");
+    g.addColorStop(0.36, "#5fb9ec");
+    g.addColorStop(0.50, "#b8ecff");
+    g.addColorStop(0.56, "#d7f5ff");
+    g.addColorStop(1.0, "#156a99");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 16, 256);
+    const tex = new THREE.CanvasTexture(c);
+    const mesh = new THREE.Mesh(
+      new THREE.SphereGeometry(185, 24, 16),
+      new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false })
+    );
+    return mesh;
+  }
+  const skyDome = makeSkyDome();
+  scene.add(skyDome);
+
+  // Fluffy distant clouds along the horizon
+  const cloudGroup = new THREE.Group();
+  const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.78, fog: false });
+  for (let i = 0; i < 14; i++) {
+    const cg = new THREE.Group();
+    const ang = (i / 14) * Math.PI * 2;
+    const r = 135;
+    cg.position.set(Math.cos(ang) * r, 18 + (i % 3) * 6, Math.sin(ang) * r);
+    for (let k = 0; k < 3; k++) {
+      const puff = new THREE.Mesh(new THREE.SphereGeometry(5.5 + (k === 1 ? 2.5 : 0), 8, 6), cloudMat);
+      puff.position.set((k - 1) * 5.2, k === 1 ? 1.5 : 0, 0);
+      puff.scale.set(1.4, 0.65, 0.9);
+      cg.add(puff);
+    }
+    cg.lookAt(0, 18, 0);
+    cloudGroup.add(cg);
+  }
+  scene.add(cloudGroup);
+
+  // Distant butt islands with palm trees: pure scenery, one merged unlit mesh (1 draw call).
+  // Shading and haze are baked into vertex colors; re-centred on the boy like the sky.
+  function makeButtIslands() {
+    const pos = [], col = [], idx = [];
+    const HAZE = new THREE.Color(0xb4e4f8);
+    const SUN = new THREE.Vector3(0.42, 0.72, 0.55).normalize();
+    const c = new THREE.Color(), v = new THREE.Vector3(), n = new THREE.Vector3();
+    const place = new THREE.Matrix4();
+    let haze = 0.2;
+
+    const addVert = (x, y, z, hex, shade) => {
+      v.set(x, y, z).applyMatrix4(place);
+      pos.push(v.x, v.y, v.z);
+      c.set(hex).multiplyScalar(shade).lerp(HAZE, haze);
+      col.push(c.r, c.g, c.b);
+      return pos.length / 3 - 1;
+    };
+    // cleft > 0 darkens toward x = 0 so the crease between the cheeks reads from afar
+    const addBlob = (cx, cy, cz, rx, ry, rz, hex, cleft) => {
+      const g = new THREE.SphereGeometry(1, 18, 11);
+      const gp = g.attributes.position, base = pos.length / 3;
+      for (let i = 0; i < gp.count; i++) {
+        const ux = gp.getX(i), uy = gp.getY(i), uz = gp.getZ(i);
+        n.set(ux / rx, uy / ry, uz / rz).normalize();
+        let shade = 0.66 + 0.38 * Math.max(0, n.dot(SUN));
+        const x = cx + ux * rx;
+        if (cleft) shade *= 0.5 + 0.5 * Math.min(1, Math.abs(x) / cleft);
+        addVert(x, cy + uy * ry, cz + uz * rz, hex, shade);
+      }
+      for (let i = 0; i < g.index.count; i++) idx.push(base + g.index.getX(i));
+      g.dispose();
+    };
+    const addDisc = (rx, rz, y, hex, wob) => {
+      const mid = addVert(0, y, 0, hex, 1);
+      for (let i = 0; i <= 28; i++) {
+        const a = (i / 28) * Math.PI * 2;
+        const k = 1 + 0.05 * Math.sin(a * 3 + wob) + 0.03 * Math.sin(a * 5 + wob * 2);
+        const q = addVert(Math.cos(a) * rx * k, y, Math.sin(a) * rz * k, hex, 1);
+        if (i) idx.push(mid, q, q - 1);
+      }
+    };
+    const addPalm = (x, y, z, h, lean, spin) => {
+      const SEG = 5, SIDES = 5;
+      const bend = (t) => x + lean * t * t;
+      for (let s = 0; s <= SEG; s++) {
+        const t = s / SEG, r = 0.34 - 0.14 * t;
+        for (let k = 0; k <= SIDES; k++) {
+          const a = (k / SIDES) * Math.PI * 2;
+          const q = addVert(bend(t) + Math.cos(a) * r, y + h * t, z + Math.sin(a) * r, 0x8a5a2e, 0.85 + 0.25 * Math.cos(a - 0.7));
+          if (s && k) idx.push(q, q - 1, q - SIDES - 1, q - 1, q - SIDES - 2, q - SIDES - 1);
+        }
+      }
+      // Drooping, tapered fronds with a folded spine
+      const FRONDS = 7, FS = 4, len = h * 0.56;
+      for (let f = 0; f < FRONDS; f++) {
+        const a = spin + (f / FRONDS) * Math.PI * 2;
+        const dx = Math.cos(a), dz = Math.sin(a);
+        for (let s = 0; s <= FS; s++) {
+          const t = s / FS, out = len * t;
+          const fy = y + h + len * (0.62 * t - 1.05 * t * t);
+          const w = 0.62 * Math.sin(Math.PI * (0.14 + 0.82 * t));
+          const px = bend(1) + dx * out, pz = z + dz * out;
+          const sh = (f % 2 ? 0.8 : 1.05) - 0.15 * t;
+          addVert(px - dz * w, fy - w * 0.7, pz + dx * w, 0x2f9e44, sh * 0.85);
+          addVert(px, fy, pz, 0x3fb950, sh);
+          const q = addVert(px + dz * w, fy - w * 0.7, pz - dx * w, 0x2f9e44, sh * 0.85);
+          if (s) idx.push(q - 5, q - 4, q - 2, q - 4, q - 1, q - 2, q - 4, q - 3, q - 1, q - 3, q, q - 1);
+        }
+      }
+    };
+
+    // deg: bearing off straight ahead. L / R: cheek radii. palms: [x, height, lean, spin]
+    // Spaced 9-10 degrees apart so a portrait phone (about +/-17 degrees wide) always holds at least 3.
+    // Kept on or near the far ocean edge and small enough to clear the HUD.
+    const ISLANDS = [
+      { deg: -19, r: 134, turn: 0.10, skin: 0xd98f66, L: 3.5, R: 3.1, tall: 0.96, haze: 0.24, palms: [[-2.7, 2.7, -1.1, 0.2], [2.8, 2.3, 0.9, 0.9]] },
+      { deg: -9.5, r: 145, turn: -0.12, skin: 0xfbd0b0, L: 2.3, R: 2.6, tall: 0.90, haze: 0.32, palms: [[2.1, 2.6, 0.8, 0.5]] },
+      { deg: 0, r: 137, turn: 0.08, skin: 0xeba87e, L: 3.2, R: 3.4, tall: 0.86, haze: 0.24, palms: [[-3.3, 2.7, -1.0, 0.1], [-1.6, 3.3, 0.4, 0.7], [3.3, 2.8, 1.0, 0.4]] },
+      { deg: 9, r: 141, turn: -0.10, skin: 0xf6bd96, L: 2.9, R: 2.2, tall: 1.06, haze: 0.30, palms: [[-2.4, 2.6, -0.9, 0.6], [1.8, 3.0, 0.7, 0.0]] },
+      { deg: 19, r: 135, turn: 0.06, skin: 0xc98058, L: 2.7, R: 3.3, tall: 0.92, haze: 0.28, palms: [[2.8, 3.6, 1.2, 0.3]] }
+    ];
+    const yAxis = new THREE.Vector3(0, 1, 0);
+    ISLANDS.forEach((o, i) => {
+      const a = o.deg * Math.PI / 180;
+      place.makeRotationAxis(yAxis, -a + o.turn);
+      place.setPosition(Math.sin(a) * o.r, 0, -Math.cos(a) * o.r);
+      haze = o.haze;
+      const W = o.L + o.R;
+      addDisc(W * 1.16, W * 0.6, 0.12, 0xffffff, i * 1.7);        // foam line
+      addBlob(0, 0, 0, W * 1.06, 0.85, W * 0.54, 0xf3dca4, 0);     // sandy beach
+      for (const s of [-1, 1]) {
+        const r = s < 0 ? o.L : o.R;
+        const cx = s * r * 0.86, ry = r * o.tall, cy = r * 0.62;
+        addBlob(cx, cy, 0, r, ry, r, o.skin, r * 0.55);
+        for (const p of o.palms) {
+          if (p[0] * s <= 0) continue;
+          const u = (p[0] - cx) / r;
+          addPalm(p[0], cy + ry * Math.sqrt(1 - u * u) - 0.25, 0, p[1], p[2], p[3]);
+        }
+      }
+    });
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+    geo.setIndex(idx);
+    return new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false }));
+  }
+  const buttIslands = makeButtIslands();
+  scene.add(buttIslands);
+
+  // =========================================================================
+  // 5. OCEAN MESH — sporadic organic peaks (GPU displacement, shared with JS)
+  // =========================================================================
+  const BUTT_PIN_Y = 0.0;
+  const BUTT_TOP_K = 0.92;
+  const OCEAN_SIZE = 200;
+  const OCEAN_SEGS = 256;
+  const MAX_WASH_PATCHES = 13;
+  const PEAK_TOP_EPS = 0.10;
+
+  const peakAVecs = [];
+  const peakBVecs = [];
+  const peakCVecs = [];
+  for (let i = 0; i < MAX_WASH_PATCHES; i++) {
+    peakAVecs.push(new THREE.Vector4());
+    peakBVecs.push(new THREE.Vector4());
+    peakCVecs.push(new THREE.Vector4());
+  }
+  const washSharedUniforms = {
+    uWTime: { value: 0 },
+    uPeakA: { value: peakAVecs },
+    uPeakB: { value: peakBVecs },
+    uPeakC: { value: peakCVecs }
+  };
+
+  // C1 rounded dome (no plateau) + wobbly outline. Same ops / constants in JS peakEnv().
+  const WASH_GLSL = [
+    "uniform float uWTime;",
+    "uniform vec4 uPeakA[" + MAX_WASH_PATCHES + "];",
+    "uniform vec4 uPeakB[" + MAX_WASH_PATCHES + "];",
+    "uniform vec4 uPeakC[" + MAX_WASH_PATCHES + "];",
+    "float wbPeakEnv(float dx, float dz, vec4 b, vec4 c) {",
+    "  float rx = dx * c.y + dz * c.z;",
+    "  float rz = -dx * c.z + dz * c.y;",
+    "  float seed = b.w;",
+    "  float warp = c.x;",
+    "  float w1 = sin(rx * 0.52 + rz * 0.38 + seed);",
+    "  float w2 = sin(rx * 0.31 - rz * 0.44 + seed * 1.73);",
+    "  float w3 = sin(-rx * 0.41 + rz * 0.48 + seed * 0.91);",
+    "  float w4 = sin(rx * 0.36 + rz * 0.24 + seed * 2.27);",
+    "  float px = rx + warp * (0.48 * w1 + 0.28 * w2);",
+    "  float pz = rz + warp * (0.44 * w3 + 0.26 * w4);",
+    "  float u = px * b.y;",
+    "  float v = pz * b.z;",
+    "  float rr = u * u + v * v;",
+    "  if (rr >= 1.12) return 0.0;",
+    "  float wob = 1.0;",
+    "  if (rr > 1e-8) {",
+    "    float ang = atan(v, u);",
+    "    wob += 0.26 * sin(ang * 2.0 + seed) + 0.16 * sin(ang * 3.0 + seed * 1.37) + 0.09 * sin(ang * 5.0 + seed * 0.61);",
+    "  }",
+    "  float r2 = rr / (wob * wob);",
+    "  if (r2 >= 1.0) return 0.0;",
+    "  float rn = sqrt(r2);",
+    "  float rn2 = rn * rn;",
+    "  float s = 1.0 - rn2;",
+    "  float fall = s * s * (1.0 + 2.18 * rn2);",
+    "  float tilt = 1.0 + 0.09 * u * cos(seed) + 0.07 * v * sin(seed * 1.41);",
+    "  float o2x = 0.38 * cos(seed * 1.07);",
+    "  float o2z = 0.34 * sin(seed * 0.83);",
+    "  float o3x = 0.32 * cos(seed + 2.15);",
+    "  float o3z = 0.36 * sin(seed + 1.38);",
+    "  float d2 = (u - o2x) * (u - o2x) + (v - o2z) * (v - o2z);",
+    "  float d3 = (u - o3x) * (u - o3x) + (v - o3z) * (v - o3z);",
+    "  float l2 = max(1.0 - d2 * 2.55, 0.0);",
+    "  float l3 = max(1.0 - d3 * 2.75, 0.0);",
+    "  float lumps = 0.11 * l2 * l2 + 0.08 * l3 * l3;",
+    "  float hgt = 0.90 + 0.12 * sin(seed * 0.77);",
+    "  float h = fall * tilt * hgt + fall * lumps;",
+    "  return max(h, 0.0);",
+    "}",
+    "float wbPeakH(float x, float z) {",
+    "  float h = 0.0;",
+    "  for (int i = 0; i < " + MAX_WASH_PATCHES + "; i++) {",
+    "    vec4 a = uPeakA[i];",
+    "    if (a.w > 0.001) {",
+    "      float dx = x - a.x;",
+    "      float dz = z - a.y;",
+    "      if (dx * dx + dz * dz <= a.z) {",
+    "        vec4 b = uPeakB[i];",
+    "        h = max(h, b.x * a.w * wbPeakEnv(dx, dz, b, uPeakC[i]));",
+    "      }",
+    "    }",
+    "  }",
+    "  return h;",
+    "}",
+    "float wbBaseH(float x, float z, float t) {",
+    "  float w1 = sin(x * 0.14 + z * 0.21 + t * 2.2) * 0.12;",
+    "  float w2 = sin(-x * 0.18 + z * 0.15 + t * 1.75 + 1.2) * 0.08;",
+    "  float w3 = sin(x * 0.09 - z * 0.29 + t * 2.65 + 2.5) * 0.05;",
+    "  float chop = sin(x * 0.52 + z * 0.44 + t * 3.05) * 0.04;",
+    "  return -0.22 + w1 + w2 + w3 + chop;",
+    "}",
+    "float wbSurfH(float x, float z, float t) {",
+    "  return wbBaseH(x, z, t) + wbPeakH(x, z);",
+    "}",
+    "void wbBaseGrad(float x, float z, float t, out float dx, out float dz) {",
+    "  float a1 = x * 0.14 + z * 0.21 + t * 2.2;",
+    "  float a2 = -x * 0.18 + z * 0.15 + t * 1.75 + 1.2;",
+    "  float a3 = x * 0.09 - z * 0.29 + t * 2.65 + 2.5;",
+    "  float a4 = x * 0.52 + z * 0.44 + t * 3.05;",
+    "  dx = 0.0168 * cos(a1) - 0.0144 * cos(a2) + 0.0045 * cos(a3) + 0.0208 * cos(a4);",
+    "  dz = 0.0252 * cos(a1) + 0.0120 * cos(a2) - 0.0145 * cos(a3) + 0.0176 * cos(a4);",
+    "}"
+  ].join("\n");
+
+  function injectWaveUniforms(shader) {
+    shader.uniforms.uWTime = washSharedUniforms.uWTime;
+    shader.uniforms.uPeakA = washSharedUniforms.uPeakA;
+    shader.uniforms.uPeakB = washSharedUniforms.uPeakB;
+    shader.uniforms.uPeakC = washSharedUniforms.uPeakC;
+    shader.vertexShader = shader.vertexShader.replace(
+      "#include <common>",
+      "#include <common>\nvarying float vOceanA;\nvarying float vFace;\nvarying float vCrest;\n" + WASH_GLSL
+    );
+  }
+
+  const oceanGeo = new THREE.PlaneGeometry(OCEAN_SIZE, OCEAN_SIZE, OCEAN_SEGS, OCEAN_SEGS);
+  oceanGeo.rotateX(-Math.PI / 2);
+  oceanGeo.computeVertexNormals();
+  oceanGeo.setAttribute(
+    "color",
+    new THREE.BufferAttribute(new Float32Array(oceanGeo.attributes.position.count * 3), 3)
+  );
+  const oceanMat = new THREE.MeshPhongMaterial({
+    vertexColors: true,
+    transparent: true,
+    opacity: 1,
+    depthWrite: true,
+    shininess: 34,
+    specular: new THREE.Color(0x246888),
+    flatShading: false
+  });
+  oceanMat.customProgramCacheKey = function () { return "wb-ocean-peaks8"; };
+  oceanMat.onBeforeCompile = function (shader) {
+    injectWaveUniforms(shader);
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        "#include <beginnormal_vertex>",
+        [
+          "vec4 wPosN = modelMatrix * vec4( position, 1.0 );",
+          "float wxN = wPosN.x;",
+          "float wzN = wPosN.z;",
+          "float eN = 0.34;",
+          "float dhdx, dhdz;",
+          "wbBaseGrad(wxN, wzN, uWTime, dhdx, dhdz);",
+          "dhdx += (wbPeakH(wxN + eN, wzN) - wbPeakH(wxN - eN, wzN)) / (2.0 * eN);",
+          "dhdz += (wbPeakH(wxN, wzN + eN) - wbPeakH(wxN, wzN - eN)) / (2.0 * eN);",
+          "vec3 objectNormal = normalize(vec3(-dhdx, 1.0, -dhdz));",
+          "#ifdef USE_TANGENT",
+          "vec3 objectTangent = vec3( tangent.xyz );",
+          "#endif"
+        ].join("\n")
+      )
+      .replace(
+        "#include <begin_vertex>",
+        [
+          "vec3 transformed = vec3( position );",
+          "vec4 wPos = modelMatrix * vec4( position, 1.0 );",
+          "float wx = wPos.x;",
+          "float wz = wPos.z;",
+          "float peak = wbPeakH(wx, wz);",
+          "float h = wbBaseH(wx, wz, uWTime) + peak;",
+          "transformed.y = h;",
+          "float k = clamp((h + 0.35) / 2.05, 0.0, 1.0);",
+          "vec3 L = normalize(vec3(16.0, 44.0, 28.0));",
+          "vec3 nW = normalize(vec3(-dhdx, 1.0, -dhdz));",
+          "float ndl = clamp(dot(nW, L), 0.0, 1.0);",
+          "float slope = length(vec2(dhdx, dhdz));",
+          "vFace = mix(0.66, 1.30, ndl);",
+          "vCrest = smoothstep(0.55, 1.75, peak) * (1.0 - smoothstep(0.14, 0.48, slope));",
+          "vColor.rgb = mix(vec3(0.016, 0.24, 0.50), vec3(0.045, 0.38, 0.62), k);",
+          "vOceanA = mix(0.84, 0.90, smoothstep(0.08, 1.55, peak));"
+        ].join("\n")
+      )
+      .replace("#include <color_vertex>", "");
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying float vOceanA;\nvarying float vFace;\nvarying float vCrest;")
+      .replace(
+        "vec4 diffuseColor = vec4( diffuse, opacity );",
+        "vec4 diffuseColor = vec4( diffuse, opacity * vOceanA );"
+      )
+      .replace(
+        "#include <output_fragment>",
+        [
+          "outgoingLight *= vFace;",
+          "outgoingLight += vec3(0.05, 0.11, 0.15) * vCrest;",
+          "#include <output_fragment>"
+        ].join("\n")
+      );
+    oceanMat.userData.shader = shader;
+  };
+  const oceanMesh = new THREE.Mesh(oceanGeo, oceanMat);
+  oceanMesh.renderOrder = 2;
+  scene.add(oceanMesh);
+
+  const washPatches = [];
+  for (let i = 0; i < MAX_WASH_PATCHES; i++) {
+    washPatches.push({
+      active: false,
+      cx: 0, cz: 0,
+      amp: 2.28,
+      invRx: 0.30, invRz: 0.33,
+      seed: 0,
+      warp: 1.0,
+      cAng: 1, sAng: 0,
+      boundR: 4.2, boundR2: 18,
+      age: 0,
+      riseDur: 0.4,
+      holdDur: 0.62,
+      fallDur: 0.8,
+      lifeDur: 1.75,
+      _phase: 0,
+      hitSet: new Set()
+    });
+  }
+
+  function peakPhase(p) {
+    if (!p.active) return 0;
+    let env;
+    if (p.age < p.riseDur) {
+      const u = Math.max(0, Math.min(1, p.age / Math.max(0.05, p.riseDur)));
+      env = u * u * (3 - 2 * u);
+    } else if (p.age < p.riseDur + p.holdDur) {
+      env = 1;
+    } else {
+      const u = Math.max(0, Math.min(1, (p.lifeDur - p.age) / Math.max(0.05, p.fallDur)));
+      env = u * u * (3 - 2 * u);
+    }
+    if (p.age >= p.riseDur && p.age < p.riseDur + p.holdDur) {
+      env *= 1 + 0.07 * Math.sin(simTime * 6.4 + p.seed);
+    }
+    return env;
+  }
+
+  function peakEnv(dx, dz, invRx, invRz, seed, warp, cAng, sAng) {
+    const rx = dx * cAng + dz * sAng;
+    const rz = -dx * sAng + dz * cAng;
+    const w1 = Math.sin(rx * 0.52 + rz * 0.38 + seed);
+    const w2 = Math.sin(rx * 0.31 - rz * 0.44 + seed * 1.73);
+    const w3 = Math.sin(-rx * 0.41 + rz * 0.48 + seed * 0.91);
+    const w4 = Math.sin(rx * 0.36 + rz * 0.24 + seed * 2.27);
+    const px = rx + warp * (0.48 * w1 + 0.28 * w2);
+    const pz = rz + warp * (0.44 * w3 + 0.26 * w4);
+    const u = px * invRx;
+    const v = pz * invRz;
+    const rr = u * u + v * v;
+    if (rr >= 1.12) return 0;
+    let wob = 1;
+    if (rr > 1e-8) {
+      const ang = Math.atan2(v, u);
+      wob += 0.26 * Math.sin(ang * 2 + seed) + 0.16 * Math.sin(ang * 3 + seed * 1.37) + 0.09 * Math.sin(ang * 5 + seed * 0.61);
+    }
+    const r2 = rr / (wob * wob);
+    if (r2 >= 1) return 0;
+    const rn = Math.sqrt(r2);
+    const rn2 = rn * rn;
+    const s = 1 - rn2;
+    const fall = s * s * (1 + 2.18 * rn2);
+    const tilt = 1 + 0.09 * u * Math.cos(seed) + 0.07 * v * Math.sin(seed * 1.41);
+    const o2x = 0.38 * Math.cos(seed * 1.07);
+    const o2z = 0.34 * Math.sin(seed * 0.83);
+    const o3x = 0.32 * Math.cos(seed + 2.15);
+    const o3z = 0.36 * Math.sin(seed + 1.38);
+    const d2 = (u - o2x) * (u - o2x) + (v - o2z) * (v - o2z);
+    const d3 = (u - o3x) * (u - o3x) + (v - o3z) * (v - o3z);
+    let l2 = 1 - d2 * 2.55; if (l2 < 0) l2 = 0;
+    let l3 = 1 - d3 * 2.75; if (l3 < 0) l3 = 0;
+    const lumps = 0.11 * l2 * l2 + 0.08 * l3 * l3;
+    const hgt = 0.90 + 0.12 * Math.sin(seed * 0.77);
+    const h = fall * tilt * hgt + fall * lumps;
+    return h > 0 ? h : 0;
+  }
+
+  function peakHoldLeft(x, z) {
+    let left = -1;
+    for (let i = 0; i < MAX_WASH_PATCHES; i++) {
+      const p = washPatches[i];
+      if (!p.active || p._phase <= 0.001) continue;
+      const dx = x - p.cx;
+      const dz = z - p.cz;
+      if (dx * dx + dz * dz > p.boundR2) continue;
+      const e = peakEnv(dx, dz, p.invRx, p.invRz, p.seed, p.warp, p.cAng, p.sAng);
+      if (e < 0.16) continue;
+      const rem = p.riseDur + p.holdDur - p.age;
+      if (rem > left) left = rem;
+    }
+    return left;
+  }
+
+  function peakCover(x, z) {
+    let c = 0;
+    for (let i = 0; i < MAX_WASH_PATCHES; i++) {
+      const p = washPatches[i];
+      if (!p.active || p._phase <= 0.001) continue;
+      const dx = x - p.cx;
+      const dz = z - p.cz;
+      if (dx * dx + dz * dz > p.boundR2) continue;
+      const e = peakEnv(dx, dz, p.invRx, p.invRz, p.seed, p.warp, p.cAng, p.sAng);
+      if (e <= 0) continue;
+      const v = e * p._phase;
+      if (v > c) c = v;
+    }
+    return c;
+  }
+
+  function peakLift(x, z) {
+    let h = 0;
+    for (let i = 0; i < MAX_WASH_PATCHES; i++) {
+      const p = washPatches[i];
+      if (!p.active || p._phase <= 0.001) continue;
+      const dx = x - p.cx;
+      const dz = z - p.cz;
+      if (dx * dx + dz * dz > p.boundR2) continue;
+      const v = p.amp * p._phase * peakEnv(dx, dz, p.invRx, p.invRz, p.seed, p.warp, p.cAng, p.sAng);
+      if (v > h) h = v;
+    }
+    return h;
+  }
+
+  function baseOceanHeight(x, z, t) {
+    const w1 = Math.sin(x * 0.14 + z * 0.21 + t * 2.2) * 0.12;
+    const w2 = Math.sin(-x * 0.18 + z * 0.15 + t * 1.75 + 1.2) * 0.08;
+    const w3 = Math.sin(x * 0.09 - z * 0.29 + t * 2.65 + 2.5) * 0.05;
+    const chop = Math.sin(x * 0.52 + z * 0.44 + t * 3.05) * 0.04;
+    return -0.22 + w1 + w2 + w3 + chop;
+  }
+
+  function oceanHeight(x, z, t) {
+    return baseOceanHeight(x, z, t) + peakLift(x, z);
+  }
+
+  function syncPeakUniforms() {
+    for (let i = 0; i < MAX_WASH_PATCHES; i++) {
+      const p = washPatches[i];
+      const ph = p.active ? peakPhase(p) : 0;
+      p._phase = ph;
+      if (ph > 0.02) {
+        peakAVecs[i].set(p.cx, p.cz, p.boundR2, ph);
+        peakBVecs[i].set(p.amp, p.invRx, p.invRz, p.seed);
+        peakCVecs[i].set(p.warp, p.cAng, p.sAng, 0);
+      } else {
+        peakAVecs[i].set(0, 0, 1, 0);
+        peakBVecs[i].set(0, 1, 1, 0);
+        peakCVecs[i].set(0, 1, 0, 0);
+      }
+    }
+    washSharedUniforms.uWTime.value = simTime;
+  }
+
+  function updateOceanMesh(centerX, centerZ) {
+    const step = OCEAN_SIZE / OCEAN_SEGS;
+    const snapX = Math.round(centerX / step) * step;
+    const snapZ = Math.round((centerZ - 36) / step) * step;
+    oceanMesh.position.set(snapX, 0, snapZ);
+  }
+
+  // =========================================================================
+  // 6. MERGED CARTOON BUTT GEOMETRY & POOLED ENDLESS FIELD
+  // =========================================================================
+  function buildMergedButtGeometry() {
+    // Combine left cheek, right cheek, and subtle lower hip base into 1 BufferGeometry
+    const parts = [];
+    const addPart = (geo, sx, sy, sz, tx, ty, tz, rz) => {
+      const g = geo.clone();
+      g.scale(sx, sy, sz);
+      if (rz) g.rotateZ(rz);
+      g.translate(tx, ty, tz);
+      parts.push(g);
+    };
+    const cheekSrc = new THREE.SphereGeometry(0.68, 12, 9);
+    addPart(cheekSrc, 0.96, 0.92, 1.08, -0.46, 0.28, 0.0, 0.10);
+    addPart(cheekSrc, 0.96, 0.92, 1.08,  0.46, 0.28, 0.0, -0.10);
+    // Plump lower base so the cheeks look naturally joined in the water
+    addPart(cheekSrc, 1.38, 0.52, 0.96,  0.0, -0.06, 0.0, 0);
+    cheekSrc.dispose();
+
+    // Merge non-indexed or indexed geometries cleanly
+    let totalVerts = 0;
+    let totalIdx = 0;
+    for (const p of parts) {
+      totalVerts += p.attributes.position.count;
+      totalIdx += p.index ? p.index.count : p.attributes.position.count;
+    }
+    const positions = new Float32Array(totalVerts * 3);
+    const normals = new Float32Array(totalVerts * 3);
+    const indices = new Uint32Array(totalIdx);
+    let vOff = 0, iOff = 0;
+    for (const p of parts) {
+      const pos = p.attributes.position.array;
+      const norm = p.attributes.normal.array;
+      positions.set(pos, vOff * 3);
+      normals.set(norm, vOff * 3);
+      if (p.index) {
+        const idx = p.index.array;
+        for (let k = 0; k < idx.length; k++) indices[iOff + k] = idx[k] + vOff;
+        iOff += idx.length;
+      } else {
+        for (let k = 0; k < p.attributes.position.count; k++) indices[iOff + k] = k + vOff;
+        iOff += p.attributes.position.count;
+      }
+      vOff += p.attributes.position.count;
+      p.dispose();
+    }
+    const merged = new THREE.BufferGeometry();
+    merged.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    merged.setAttribute("normal", new THREE.BufferAttribute(normals, 3));
+    merged.setIndex(new THREE.BufferAttribute(indices, 1));
+    return merged;
+  }
+
+  const sharedButtGeo = buildMergedButtGeometry();
+  const sharedRingGeo = new THREE.RingGeometry(0.95, 1.24, 18);
+  sharedRingGeo.rotateX(-Math.PI / 2);
+
+  const SKIN_TONES = [0xffd6b8, 0xfbc8a6, 0xf4ba94, 0xffddc4, 0xedb08a];
+  const DRY_SPECULAR = new THREE.Color(0x1c1410);
+  const WET_SPECULAR = new THREE.Color(0x4b5862); // Very subtle sheen when wet (hard to spot!)
+  const REVEAL_SPECULAR = new THREE.Color(0xbce8ff);
+
+  const CELL_X = 2.52;
+  const CELL_Z = 2.52;
+  const LAND_MAGNET = 1.55; // generous snap radius beyond visual collider
+  const DEATH_CARD_DELAY = 0.5;
+
+  const activeButts = new Map(); // "gx,gz" -> collision + visual state (shared with instancing)
+
+  const MAX_BUTT_INSTANCES = 2800;
+  const instDummy = new THREE.Object3D();
+  const instColor = new THREE.Color();
+  const REVEAL_TINT = new THREE.Color(0x8ec4e0);
+  const UNDER_TINT = new THREE.Color(0x5a92a8);
+
+  const instButtMat = new THREE.MeshPhongMaterial({
+    color: 0xffffff,
+    shininess: 22,
+    specular: DRY_SPECULAR.clone()
+  });
+  const instButtMesh = new THREE.InstancedMesh(sharedButtGeo, instButtMat, MAX_BUTT_INSTANCES);
+  instButtMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  instButtMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX_BUTT_INSTANCES * 3), 3);
+  instButtMesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
+  instButtMesh.frustumCulled = false;
+  instButtMesh.count = 0;
+  scene.add(instButtMesh);
+
+  const instRingMat = new THREE.MeshBasicMaterial({
+    color: 0xffffff,
+    transparent: true,
+    opacity: 0.22,
+    depthWrite: false
+  });
+  const instRingMesh = new THREE.InstancedMesh(sharedRingGeo, instRingMat, MAX_BUTT_INSTANCES);
+  instRingMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  instRingMesh.frustumCulled = false;
+  instRingMesh.count = 0;
+  scene.add(instRingMesh);
+
+  function tintButtColor(b, visCover) {
+    instColor.setHex(b.skinHex);
+    if (b.revealWet) {
+      instColor.lerp(REVEAL_TINT, 0.55);
+    } else if (visCover > 0.22) {
+      instColor.lerp(UNDER_TINT, Math.min(0.20, visCover * 0.16));
+    }
+  }
+
+  function writeButtMatrix(b, slot, sq) {
+    instDummy.position.set(b.x, BUTT_PIN_Y, b.z);
+    instDummy.rotation.set(0, b.yaw, 0);
+    instDummy.scale.set(b.scale * (1 + sq * 0.65), b.scale * (1 - sq), b.scale * (1 + sq * 0.65));
+    instDummy.updateMatrix();
+    instButtMesh.setMatrixAt(slot, instDummy.matrix);
+    const showRing = visCoverForRing(b.visCover);
+    const rs = showRing ? b.scale * (1 + sq * 0.65) : 0;
+    instDummy.position.y = BUTT_PIN_Y + 0.04;
+    instDummy.rotation.set(0, 0, 0);
+    instDummy.scale.set(rs, 1, rs);
+    instDummy.updateMatrix();
+    instRingMesh.setMatrixAt(slot, instDummy.matrix);
+  }
+
+  function visCoverForRing(visCover) {
+    return visCover <= 0.18;
+  }
+
+  function writeButtColor(b, slot) {
+    tintButtColor(b, b.visCover);
+    instButtMesh.setColorAt(slot, instColor);
+  }
+
+  function createButtData(gx, gz) {
+    const isStart = (gx === 0 && gz === 0);
+    const rOcc = hash2D(gx, gz, worldSeed + 11);
+    // ~98.5% occupancy: almost no open water; rare holes only for a clearly bad miss
+    if (!isStart && rOcc > 0.985) return null;
+
+    const rJx = hash2D(gx, gz, worldSeed + 23);
+    const rJz = hash2D(gx, gz, worldSeed + 37);
+    const rSize = hash2D(gx, gz, worldSeed + 53);
+    const rSkin = hash2D(gx, gz, worldSeed + 71);
+    const rYaw = hash2D(gx, gz, worldSeed + 89);
+
+    let sizeClass = "medium";
+    let scale = 1.00;
+    if (isStart) {
+      sizeClass = "medium";
+      scale = 1.08;
+    } else if (gx === 0 && gz === -2) {
+      sizeClass = "big";
+      scale = 1.48;
+    } else if (gx === 1 && gz === -1) {
+      sizeClass = "small";
+      scale = 0.72;
+    } else if (rSize < 0.30) {
+      sizeClass = "small";
+      scale = 0.64 + (rSize / 0.30) * 0.16;
+    } else if (rSize < 0.74) {
+      sizeClass = "medium";
+      scale = 0.92 + ((rSize - 0.30) / 0.44) * 0.20;
+    } else {
+      sizeClass = "big";
+      scale = 1.28 + ((rSize - 0.74) / 0.26) * 0.28;
+    }
+
+    const x = isStart ? 0 : (gx * CELL_X + (rJx - 0.5) * 0.72);
+    const z = isStart ? 0 : (gz * CELL_Z + (rJz - 0.5) * 0.72);
+    const radius = scale * 1.12;
+    const skinHex = SKIN_TONES[Math.floor(rSkin * SKIN_TONES.length) % SKIN_TONES.length];
+
+    return {
+      key: gx + "," + gz,
+      gx, gz, x, z,
+      sizeClass, scale, radius,
+      yaw: (rYaw - 0.5) * 0.7,
+      wetTimer: 0,
+      squish: 0,
+      revealWet: false,
+      skinHex,
+      slot: -1,
+      visCover: 0,
+      visStamp: 0
+    };
+  }
+
+  let fieldCellX = NaN;
+  let fieldCellZ = NaN;
+  let buttFieldDirty = true;
+
+  function syncButtField(centerX, centerZ) {
+    const cgx = Math.round(centerX / CELL_X);
+    const cgz = Math.round(centerZ / CELL_Z);
+    if (cgx === fieldCellX && cgz === fieldCellZ && activeButts.size) return false;
+    fieldCellX = cgx;
+    fieldCellZ = cgz;
+    // Dense field out to the horizon (far clip ~280, fog ~0.009)
+    const minX = cgx - 22, maxX = cgx + 22;
+    const minZ = cgz - 52, maxZ = cgz + 8;
+    let changed = false;
+
+    for (const [key, b] of activeButts.entries()) {
+      if (b.gx < minX || b.gx > maxX || b.gz < minZ || b.gz > maxZ) {
+        activeButts.delete(key);
+        changed = true;
+      }
+    }
+    for (let gx = minX; gx <= maxX; gx++) {
+      for (let gz = minZ; gz <= maxZ; gz++) {
+        const key = gx + "," + gz;
+        if (!activeButts.has(key)) {
+          const b = createButtData(gx, gz);
+          if (b) {
+            activeButts.set(key, b);
+            changed = true;
+          }
+        }
+      }
+    }
+    if (changed) buttFieldDirty = true;
+    return changed;
+  }
+
+  function forEachButtNearPatch(p, fn) {
+    const pad = p.boundR + 1.4;
+    const minGX = Math.floor((p.cx - pad) / CELL_X);
+    const maxGX = Math.ceil((p.cx + pad) / CELL_X);
+    const minGZ = Math.floor((p.cz - pad) / CELL_Z);
+    const maxGZ = Math.ceil((p.cz + pad) / CELL_Z);
+    for (let gx = minGX; gx <= maxGX; gx++) {
+      for (let gz = minGZ; gz <= maxGZ; gz++) {
+        const b = activeButts.get(gx + "," + gz);
+        if (b) fn(b);
+      }
+    }
+  }
+
+  // =========================================================================
+  // 7. LITTLE WHITE BOY (3D CARTOON CHARACTER)
+  // =========================================================================
+  function buildBoy() {
+    const root = new THREE.Group();
+    const skinMat = new THREE.MeshPhongMaterial({ color: 0xffd5b8, shininess: 22 });
+    const hairMat = new THREE.MeshPhongMaterial({ color: 0x6c4322, shininess: 16 });
+    const trunkMat = new THREE.MeshPhongMaterial({ color: 0xff4757, shininess: 28 });
+    const stripeMat = new THREE.MeshPhongMaterial({ color: 0xffffff, shininess: 20 });
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0x1e272e });
+
+    // Swim trunks
+    const trunks = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 0.34, 14), trunkMat);
+    trunks.position.y = 0.56;
+    root.add(trunks);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.06, 14), stripeMat);
+    band.position.y = 0.71;
+    root.add(band);
+
+    // Torso
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.31, 0.48, 14), skinMat);
+    torso.position.y = 0.96;
+    root.add(torso);
+
+    // Head
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 16, 14), skinMat);
+    head.position.y = 1.48;
+    root.add(head);
+
+    // Short brown hair cap + cute tuft
+    const hair = new THREE.Mesh(
+      new THREE.SphereGeometry(0.355, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.58),
+      hairMat
+    );
+    hair.position.y = 1.50;
+    hair.rotation.x = -0.18;
+    root.add(hair);
+
+    const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.22, 8), hairMat);
+    tuft.position.set(0.04, 1.84, 0.02);
+    tuft.rotation.z = -0.25;
+    root.add(tuft);
+
+    // Ears
+    const earGeo = new THREE.SphereGeometry(0.075, 8, 8);
+    const earL = new THREE.Mesh(earGeo, skinMat); earL.position.set(-0.33, 1.46, 0); root.add(earL);
+    const earR = new THREE.Mesh(earGeo, skinMat); earR.position.set(0.33, 1.46, 0); root.add(earR);
+
+    // Eyes on front (-Z is forward)
+    const eyeGeo = new THREE.SphereGeometry(0.04, 8, 8);
+    const eyeL = new THREE.Mesh(eyeGeo, eyeMat); eyeL.position.set(-0.11, 1.50, -0.31); root.add(eyeL);
+    const eyeR = new THREE.Mesh(eyeGeo, eyeMat); eyeR.position.set(0.11, 1.50, -0.31); root.add(eyeR);
+
+    // Rounded shoulders + articulated arms (no gap at shoulder)
+    const shGeo = new THREE.SphereGeometry(0.095, 10, 8);
+    const shL = new THREE.Mesh(shGeo, skinMat); shL.position.set(-0.29, 1.15, 0); root.add(shL);
+    const shR = new THREE.Mesh(shGeo, skinMat); shR.position.set( 0.29, 1.15, 0); root.add(shR);
+    const armGeo = new THREE.CylinderGeometry(0.078, 0.068, 0.46, 10);
+    armGeo.translate(0, -0.21, 0);
+    const armL = new THREE.Mesh(armGeo, skinMat);
+    armL.position.set(-0.30, 1.15, 0);
+    root.add(armL);
+
+    const armR = new THREE.Mesh(armGeo, skinMat);
+    armR.position.set(0.30, 1.15, 0);
+    root.add(armR);
+
+    // Articulated legs
+    const legGeo = new THREE.CylinderGeometry(0.095, 0.08, 0.44, 10);
+    legGeo.translate(0, -0.20, 0);
+    const legL = new THREE.Mesh(legGeo, skinMat);
+    legL.position.set(-0.15, 0.44, 0);
+    root.add(legL);
+
+    const legR = new THREE.Mesh(legGeo, skinMat);
+    legR.position.set(0.15, 0.44, 0);
+    root.add(legR);
+
+    return { root, armL, armR, legL, legR };
+  }
+
+  const boyVis = buildBoy();
+  scene.add(boyVis.root);
+
+  // =========================================================================
+  // 8. LANDING SHADOW (Blurry & wide when high, tight & sharp when low)
+  // =========================================================================
+  function makeShadowTexture(sharp) {
+    const c = document.createElement("canvas");
+    c.width = 128; c.height = 128;
+    const ctx = c.getContext("2d");
+    const g = ctx.createRadialGradient(64, 64, sharp ? 10 : 4, 64, 64, 62);
+    if (sharp) {
+      g.addColorStop(0.0, "rgba(2, 12, 26, 0.94)");
+      g.addColorStop(0.62, "rgba(4, 20, 40, 0.72)");
+      g.addColorStop(0.86, "rgba(6, 28, 54, 0.18)");
+      g.addColorStop(1.0, "rgba(6, 28, 54, 0.0)");
+    } else {
+      g.addColorStop(0.0, "rgba(2, 14, 30, 0.72)");
+      g.addColorStop(0.46, "rgba(4, 22, 44, 0.46)");
+      g.addColorStop(0.78, "rgba(8, 34, 62, 0.16)");
+      g.addColorStop(1.0, "rgba(8, 34, 62, 0.0)");
+    }
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(c);
+  }
+
+  const shadowOuterMat = new THREE.MeshBasicMaterial({
+    map: makeShadowTexture(false), transparent: true, opacity: 0.65, depthWrite: false
+  });
+  const shadowInnerMat = new THREE.MeshBasicMaterial({
+    map: makeShadowTexture(true), transparent: true, opacity: 0.0, depthWrite: false
+  });
+  const shadowPlaneGeo = new THREE.PlaneGeometry(2, 2);
+  shadowPlaneGeo.rotateX(-Math.PI / 2);
+  const shadowOuter = new THREE.Mesh(shadowPlaneGeo, shadowOuterMat);
+  const shadowInner = new THREE.Mesh(shadowPlaneGeo, shadowInnerMat);
+  shadowOuter.renderOrder = 6;
+  shadowInner.renderOrder = 7;
+  shadowInner.position.y = 0.04;
+  const shadowGroup = new THREE.Group();
+  shadowGroup.add(shadowOuter);
+  shadowGroup.add(shadowInner);
+  scene.add(shadowGroup);
+
+  // =========================================================================
+  // 9. SPLASH PARTICLES
+  // =========================================================================
+  const MAX_PARTICLES = 260;
+  const particles = [];
+  const particleGeo = new THREE.SphereGeometry(0.14, 6, 6);
+  const splashMatWhite = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 });
+  const splashMatCyan = new THREE.MeshBasicMaterial({ color: 0xbef2ff, transparent: true, opacity: 0.85 });
+  const popMatGold = new THREE.MeshBasicMaterial({ color: 0xffeaa7, transparent: true, opacity: 0.9 });
+
+  for (let i = 0; i < MAX_PARTICLES; i++) {
+    const m = new THREE.Mesh(particleGeo, i % 3 === 0 ? splashMatCyan : splashMatWhite);
+    m.visible = false;
+    scene.add(m);
+    particles.push({ active: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0, maxLife: 0.5, scale: 1, mesh: m });
+  }
+  let particleCursor = 0;
+
+  function spawnParticles(x, y, z, count, speed, upBoost, kind) {
+    for (let i = 0; i < count; i++) {
+      const p = particles[particleCursor];
+      particleCursor = (particleCursor + 1) % MAX_PARTICLES;
+      const ang = rng() * Math.PI * 2;
+      const spd = speed * (0.4 + rng() * 0.85);
+      p.active = true;
+      p.x = x + (rng() - 0.5) * 0.6;
+      p.y = y + rng() * 0.25;
+      p.z = z + (rng() - 0.5) * 0.6;
+      p.vx = Math.cos(ang) * spd;
+      p.vy = upBoost * (0.55 + rng() * 0.75);
+      p.vz = Math.sin(ang) * spd;
+      p.life = 0;
+      p.maxLife = 0.42 + rng() * 0.36;
+      p.scale = kind === "pop" ? 0.65 + rng() * 0.55 : 0.85 + rng() * 1.15;
+      p.mesh.material = kind === "pop" ? popMatGold : (i % 2 === 0 ? splashMatWhite : splashMatCyan);
+      p.mesh.visible = true;
+      p.mesh.position.set(p.x, p.y, p.z);
+      p.mesh.scale.setScalar(p.scale);
+    }
+  }
+
+  // =========================================================================
+  // 10. GAME STATE, PHYSICS, WASH SPAWNER & CAMERA MODES
+  // =========================================================================
+  const GRAVITY = 16.0;
+  const CAM_MODES = [
+    { id: 1, label: "Cam 1: Low Wide" }
+  ];
+  let camModeIdx = 0;
+
+  let gameState = "title"; // "title" | "playing" | "dead"
+  let simTime = 0;
+  let survivalTime = 0;
+
+  function isTailscalePreviewHost(host) {
+    const h = String(host || "").toLowerCase().split(":")[0];
+    if (h.endsWith(".ts.net")) return true;
+    const parts = h.split(".");
+    if (parts.length !== 4) return false;
+    const a = parts.map(Number);
+    if (a.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return false;
+    return a[0] === 100 && a[1] >= 64 && a[1] <= 127;
+  }
+  const SCORE_API_BASE = (function () {
+    const funnel = "https://george-b760-ds3h-ac.tail0bbf8d.ts.net";
+    try {
+      if (location.protocol === "https:") return funnel;
+      if (isTailscalePreviewHost(location.hostname)) return "http://100.69.182.88:8878";
+      return funnel;
+    } catch (_) {
+      return funnel;
+    }
+  })();
+  const PRESET_PLAYERS = ["Walker", "Barrett", "Michael", "George"];
+  const DEMO_PLAYER = "Demo";
+  const SCORES_LS_KEY = "wet_butt_scores_v2";
+  const PLAYER_LS_KEY = "wet_butt_player_v1";
+  let sharedBests = {};
+  let sharedTop = [];
+  let demoScoreRows = [];
+  let currentPlayerName = "Walker";
+  let bestTime = 0;
+
+  function emptyScoreState() {
+    return { bests: {}, lastPlayer: "Walker" };
+  }
+
+  function loadScores() {
+    const out = emptyScoreState();
+    try {
+      const raw = localStorage.getItem(SCORES_LS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") {
+          const src = parsed.bests && typeof parsed.bests === "object" ? parsed.bests : parsed;
+          for (const k of Object.keys(src)) {
+            if (k === "bests" || k === "lastPlayer") continue;
+            const t = Number(src[k]);
+            if (typeof k === "string" && k.trim() && Number.isFinite(t) && t > 0) out.bests[k] = t;
+          }
+          if (typeof parsed.lastPlayer === "string" && parsed.lastPlayer.trim()) {
+            out.lastPlayer = parsed.lastPlayer.trim().slice(0, 20);
+          }
+        }
+      }
+      const last = localStorage.getItem(PLAYER_LS_KEY);
+      if (last && String(last).trim()) out.lastPlayer = String(last).trim().slice(0, 20);
+    } catch (_) {}
+    return out;
+  }
+
+  function persistLocalScores(data) {
+    try {
+      localStorage.setItem(SCORES_LS_KEY, JSON.stringify({ bests: data.bests, lastPlayer: data.lastPlayer }));
+      localStorage.setItem(PLAYER_LS_KEY, data.lastPlayer || "Walker");
+    } catch (_) {}
+  }
+
+  function sanitizePlayerName(name) {
+    const n = String(name || "").trim().slice(0, 20);
+    return n.length ? n : "Walker";
+  }
+
+  function playerBest(name) {
+    const n = sanitizePlayerName(name);
+    const local = loadScores().bests[n] || 0;
+    const shared = sharedBests[n] || 0;
+    return Math.max(local, shared);
+  }
+
+  function applySharedPayload(payload) {
+    if (!payload || typeof payload !== "object") return;
+    const nextBests = {};
+    const bestList = Array.isArray(payload.bests) ? payload.bests : [];
+    for (let i = 0; i < bestList.length; i++) {
+      const row = bestList[i];
+      if (!row || typeof row.name !== "string") continue;
+      const n = row.name.trim().slice(0, 20);
+      const t = Number(row.time);
+      if (!n || !Number.isFinite(t) || t <= 0) continue;
+      nextBests[n] = t;
+    }
+    sharedBests = nextBests;
+    const topSrc = Array.isArray(payload.top) && payload.top.length ? payload.top : bestList;
+    const top = [];
+    for (let i = 0; i < topSrc.length && top.length < 10; i++) {
+      const row = topSrc[i];
+      if (!row || typeof row.name !== "string") continue;
+      const n = row.name.trim().slice(0, 20);
+      const t = Number(row.time);
+      if (!n || !Number.isFinite(t) || t <= 0) continue;
+      top.push({ name: n, time: t });
+    }
+    sharedTop = top;
+  }
+
+  function localTopRows() {
+    const bests = loadScores().bests;
+    return Object.keys(bests).map((name) => ({ name, time: bests[name] }))
+      .filter((r) => Number.isFinite(r.time) && r.time > 0)
+      .sort((a, b) => b.time - a.time)
+      .slice(0, 10);
+  }
+
+  function leaderboardRows() {
+    if (demoMode) return demoScoreRows.slice();
+    return sharedTop.length ? sharedTop : localTopRows();
+  }
+
+  function saveScore(name, time) {
+    if (demoMode) return Promise.resolve(null);
+    const n = sanitizePlayerName(name);
+    const t = Number(time);
+    if (!n || n.length < 1 || n.length > 20 || !Number.isFinite(t) || t <= 0 || t >= 3600) {
+      return Promise.resolve(null);
+    }
+    const data = loadScores();
+    const prev = data.bests[n];
+    if (!(prev > 0) || t > prev) data.bests[n] = t;
+    data.lastPlayer = n;
+    persistLocalScores(data);
+    if (!SCORE_API_BASE) return Promise.resolve(null);
+    return fetch(SCORE_API_BASE + "/api/scores", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: n, time: t })
+    }).then((res) => {
+      if (!res || !res.ok) return null;
+      return res.json();
+    }).then((payload) => {
+      if (payload) applySharedPayload(payload);
+      return payload || null;
+    }).catch(() => null);
+  }
+
+  function refreshSharedScores() {
+    if (demoMode || !SCORE_API_BASE) return Promise.resolve(null);
+    return fetch(SCORE_API_BASE + "/api/scores").then((res) => {
+      if (!res || !res.ok) return null;
+      return res.json();
+    }).then((payload) => {
+      if (payload) applySharedPayload(payload);
+      return payload || null;
+    }).catch(() => null);
+  }
+
+  if (demoMode) currentPlayerName = DEMO_PLAYER;
+  else currentPlayerName = sanitizePlayerName(loadScores().lastPlayer);
+  bestTime = playerBest(currentPlayerName);
+
+  let deathReason = "wet"; // "wet" | "water"
+  let deathTime = 0;
+  let deathCardShown = false;
+  let washSpawnCooldown = 0.35;
+  const STEER_ACCEL = 28.0;
+  const STEER_DAMP_LAMBDA = -Math.log(0.24);
+  let steerX = 0; // -1..1 relative to camera right
+  let steerZ = 0; // -1..1 relative to camera forward (+1 = reach farther forward)
+  let hasDraggedOnce = false;
+
+  const boy = {
+    x: 0, y: 1.2, z: 0,
+    vx: 0, vy: 11.4, vz: -7.8,
+    baseVz: -7.8,
+    bounceSquash: 0,
+    slipSpin: 0,
+    slipDirX: 1,
+    lastLaunchClass: "medium",
+    hopCount: 0
+  };
+
+  let camYaw = 0;
+  let visStamp = 1;
+  const washHopAccum = {
+    hops: 0,
+    pctSum: 0,
+    minWetPct: 1,
+    maxWetPct: 0,
+    missingDry: 0,
+    wetSum: 0,
+    drySum: 0,
+    totalSum: 0,
+    pcts: []
+  };
+  let camPosSmooth = new THREE.Vector3(0, 14.5, 13.5);
+  let camLookSmooth = new THREE.Vector3(0, 0.8, -22);
+  const camWantPos = new THREE.Vector3();
+  const camWantLook = new THREE.Vector3();
+
+  // DOM refs
+  const scoreText = document.getElementById("scoreText");
+  const bestText = document.getElementById("bestText");
+  const playerHud = document.getElementById("playerHud");
+  const muteBtn = document.getElementById("muteBtn");
+  const hintPill = document.getElementById("hintPill");
+  const titleOverlay = document.getElementById("titleOverlay");
+  const deathOverlay = document.getElementById("deathOverlay");
+  const deathTitle = document.getElementById("deathTitle");
+  const deathPlayer = document.getElementById("deathPlayer");
+  const finalScore = document.getElementById("finalScore");
+  const finalBest = document.getElementById("finalBest");
+  const startBtn = document.getElementById("startBtn");
+  const retryBtn = document.getElementById("retryBtn");
+  const dragRing = document.getElementById("dragRing");
+  const dragKnob = document.getElementById("dragKnob");
+  const playerGrid = document.getElementById("playerGrid");
+  const playerOther = document.getElementById("playerOther");
+  const titleBoard = document.getElementById("titleBoard");
+  const deathBoard = document.getElementById("deathBoard");
+
+  function fillBoard(el, rows) {
+    if (!el) return;
+    el.textContent = "";
+    const title = document.createElement("div");
+    title.className = "scoreboard-title";
+    title.textContent = "High scores";
+    el.appendChild(title);
+    if (!rows || !rows.length) {
+      const empty = document.createElement("div");
+      empty.className = "board-empty";
+      empty.textContent = "No scores yet";
+      el.appendChild(empty);
+      return;
+    }
+    for (let i = 0; i < rows.length; i++) {
+      const row = document.createElement("div");
+      row.className = "score-row";
+      const nm = document.createElement("span");
+      nm.textContent = (i + 1) + ". " + rows[i].name;
+      const tm = document.createElement("span");
+      tm.textContent = Number(rows[i].time).toFixed(1) + "s";
+      row.appendChild(nm);
+      row.appendChild(tm);
+      el.appendChild(row);
+    }
+  }
+
+  function renderBoards() {
+    const rows = leaderboardRows();
+    fillBoard(titleBoard, rows);
+    fillBoard(deathBoard, rows);
+  }
+
+  function rememberCurrentPlayer() {
+    if (demoMode) return;
+    const data = loadScores();
+    data.lastPlayer = currentPlayerName;
+    persistLocalScores(data);
+  }
+
+  function setCurrentPlayer(name, fromOtherInput) {
+    currentPlayerName = sanitizePlayerName(name);
+    bestTime = playerBest(currentPlayerName);
+    rememberCurrentPlayer();
+    updateHudTexts();
+    syncPlayerPicker(!!fromOtherInput);
+  }
+
+  function syncPlayerPicker(keepOtherText) {
+    if (!playerGrid) return;
+    const buttons = playerGrid.querySelectorAll(".player-btn");
+    const preset = PRESET_PLAYERS.indexOf(currentPlayerName) >= 0;
+    for (let i = 0; i < buttons.length; i++) {
+      const n = buttons[i].getAttribute("data-name") || "";
+      if (preset && n === currentPlayerName) buttons[i].classList.add("selected");
+      else buttons[i].classList.remove("selected");
+    }
+    if (playerOther && !keepOtherText) {
+      playerOther.value = preset ? "" : currentPlayerName;
+    }
+  }
+
+  function commitOtherName() {
+    if (!playerOther) return;
+    const typed = playerOther.value.trim().slice(0, 20);
+    if (typed) setCurrentPlayer(typed, true);
+  }
+
+  function readPlayerFromUI() {
+    if (demoMode) {
+      currentPlayerName = DEMO_PLAYER;
+      return;
+    }
+    const typed = playerOther ? playerOther.value.trim().slice(0, 20) : "";
+    if (typed) currentPlayerName = sanitizePlayerName(typed);
+    else currentPlayerName = sanitizePlayerName(currentPlayerName);
+    bestTime = playerBest(currentPlayerName);
+    rememberCurrentPlayer();
+  }
+
+  function buildPlayerPicker() {
+    if (!playerGrid) return;
+    playerGrid.textContent = "";
+    for (let i = 0; i < PRESET_PLAYERS.length; i++) {
+      const name = PRESET_PLAYERS[i];
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "player-btn";
+      btn.setAttribute("data-name", name);
+      btn.textContent = name;
+      btn.addEventListener("pointerdown", (e) => { e.stopPropagation(); });
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (playerOther) playerOther.value = "";
+        setCurrentPlayer(name, false);
+      });
+      playerGrid.appendChild(btn);
+    }
+    if (playerOther) {
+      const stop = (e) => { e.stopPropagation(); };
+      playerOther.addEventListener("pointerdown", stop);
+      playerOther.addEventListener("pointerup", stop);
+      playerOther.addEventListener("click", stop);
+      playerOther.addEventListener("touchstart", stop, { passive: true });
+      playerOther.addEventListener("keydown", (e) => { e.stopPropagation(); });
+      playerOther.addEventListener("keyup", (e) => { e.stopPropagation(); });
+      playerOther.addEventListener("input", () => {
+        const typed = playerOther.value.trim().slice(0, 20);
+        if (typed) setCurrentPlayer(typed, true);
+      });
+      playerOther.addEventListener("blur", commitOtherName);
+    }
+    syncPlayerPicker(false);
+  }
+
+  function updateHudTexts() {
+    scoreText.textContent = survivalTime.toFixed(1) + "s";
+    bestText.textContent = "BEST " + bestTime.toFixed(1) + "s";
+    if (playerHud) playerHud.textContent = currentPlayerName;
+    if (deathPlayer) deathPlayer.textContent = currentPlayerName;
+  }
+
+  const _hopOut = { vy: 11.4, vz: -7.8 };
+  function hopLaunchParams(sizeClass) {
+    let vy = 11.4, vz = -7.8;
+    if (sizeClass === "small") { vy = 8.4; vz = -5.6; }
+    else if (sizeClass === "big") { vy = 16.5; vz = -12.0; }
+    _hopOut.vy = vy;
+    _hopOut.vz = vz;
+    return _hopOut;
+  }
+
+  function maxSteerReach(tRem) {
+    const veq = STEER_ACCEL / STEER_DAMP_LAMBDA;
+    const e = Math.exp(-STEER_DAMP_LAMBDA * tRem);
+    const dist = veq * tRem - (veq / STEER_DAMP_LAMBDA) * (1 - e);
+    return Math.min(11.0, dist);
+  }
+
+  function isButtWashed(b) {
+    if (!b) return false;
+    const top = BUTT_PIN_Y + BUTT_TOP_K * b.scale;
+    return oceanHeight(b.x, b.z, simTime) >= top - PEAK_TOP_EPS;
+  }
+
+  function isButtHazard(b) {
+    return isButtWashed(b);
+  }
+
+  const _predOut = { px: 0, pz: 0, tRem: 0.02 };
+  function predictLanding() {
+    const landY = BUTT_PIN_Y + 0.58;
+    const dy = Math.max(0.05, boy.y - landY);
+    const disc = boy.vy * boy.vy + 2 * GRAVITY * dy;
+    const tRem = Math.max(0.02, (boy.vy + Math.sqrt(Math.max(0, disc))) / GRAVITY);
+    _predOut.px = boy.x + boy.vx * tRem;
+    _predOut.pz = boy.z + boy.vz * tRem;
+    _predOut.tRem = tRem;
+    return _predOut;
+  }
+
+  function sampleReachableButts() {
+    const pred = predictLanding();
+    const hop = hopLaunchParams(boy.lastLaunchClass);
+    const tRem = pred.tRem;
+    const nomDist = Math.abs(hop.vz) * tRem;
+    const lat = maxSteerReach(tRem) * 0.55 + LAND_MAGNET;
+    let total = 0, wet = 0, dry = 0;
+    for (const b of activeButts.values()) {
+      const ahead = boy.z - b.z;
+      if (ahead < -0.8 || ahead > nomDist + 5.0) continue;
+      if (Math.abs(b.x - pred.px) > lat) continue;
+      const d = Math.hypot(b.x - pred.px, b.z - pred.pz);
+      if (d > lat + 2.2) continue;
+      total++;
+      if (isButtHazard(b) || peakPendingCover(b.x, b.z, tRem)) wet++;
+      else dry++;
+    }
+    return {
+      total, wet, dry,
+      wetPct: total > 0 ? wet / total : 0,
+      hasDry: dry > 0,
+      tRem,
+      reach: lat,
+      px: pred.px,
+      pz: pred.pz
+    };
+  }
+
+  function peakWouldCoverButt(b, cx, cz, amp, invRx, invRz, seed, warp, cAng, sAng) {
+    const e = peakEnv(b.x - cx, b.z - cz, invRx, invRz, seed, warp, cAng, sAng);
+    if (e <= 0.06) return false;
+    const top = BUTT_PIN_Y + BUTT_TOP_K * b.scale;
+    return baseOceanHeight(b.x, b.z, simTime) + Math.max(peakLift(b.x, b.z), amp * e) >= top - PEAK_TOP_EPS;
+  }
+
+  function peakPendingCover(x, z, tRem) {
+    for (let i = 0; i < MAX_WASH_PATCHES; i++) {
+      const p = washPatches[i];
+      if (!p.active) continue;
+      const dx = x - p.cx;
+      const dz = z - p.cz;
+      if (dx * dx + dz * dz > p.boundR2) continue;
+      const e = peakEnv(dx, dz, p.invRx, p.invRz, p.seed, p.warp, p.cAng, p.sAng);
+      if (e < 0.16) continue;
+      const untilFall = p.riseDur + p.holdDur - p.age;
+      if (untilFall > tRem - 0.12) return true;
+    }
+    return false;
+  }
+
+  function reachableDryCount(extraCoverFn) {
+    const pred = predictLanding();
+    const hop = hopLaunchParams(boy.lastLaunchClass);
+    const tRem = pred.tRem;
+    const nomDist = Math.abs(hop.vz) * tRem;
+    const lat = maxSteerReach(tRem) * 0.55 + LAND_MAGNET;
+    let dry = 0;
+    for (const b of activeButts.values()) {
+      const ahead = boy.z - b.z;
+      if (ahead < -0.8 || ahead > nomDist + 5.0) continue;
+      if (Math.abs(b.x - pred.px) > lat) continue;
+      const d = Math.hypot(b.x - pred.px, b.z - pred.pz);
+      if (d > lat + 2.2) continue;
+      let wet = isButtHazard(b) || peakPendingCover(b.x, b.z, tRem);
+      if (!wet && extraCoverFn && extraCoverFn(b)) wet = true;
+      if (!wet) dry++;
+    }
+    return dry;
+  }
+
+  function spawnWashPatch() {
+    let slot = null;
+    for (let i = 0; i < MAX_WASH_PATCHES; i++) {
+      if (!washPatches[i].active) { slot = washPatches[i]; break; }
+    }
+    if (!slot) return false;
+
+    const predS = predictLanding();
+    const roll = rng();
+    let cx, cz;
+    if (roll < 0.38) {
+      const along = -2 + rng() * 11;
+      const minLat = (simTime < 3.15) ? 2.5 : 0.55;
+      const sideOff = (rng() < 0.5 ? -1 : 1) * (minLat + rng() * 3.4);
+      cx = predS.px + sideOff;
+      cz = predS.pz - along;
+    } else if (roll < 0.80) {
+      const ahead = 5 + rng() * 12;
+      const sideOff = (rng() - 0.5) * 9;
+      cx = boy.x + sideOff;
+      cz = boy.z - ahead;
+    } else if (roll < 0.90) {
+      const ahead = 18 + rng() * 16;
+      const sideOff = (rng() - 0.5) * 14;
+      cx = boy.x + sideOff;
+      cz = boy.z - ahead;
+    } else {
+      const ahead = 36 + rng() * 24;
+      const sideOff = (rng() - 0.5) * 18;
+      cx = boy.x + sideOff;
+      cz = boy.z - ahead;
+    }
+
+    let nearPatches = 0;
+    for (let i = 0; i < washPatches.length; i++) {
+      const q = washPatches[i];
+      if (!q.active) continue;
+      const d = Math.hypot(q.cx - cx, q.cz - cz);
+      if (d < 5.0) {
+        cz -= 5.4;
+      }
+    }
+    for (let i = 0; i < washPatches.length; i++) {
+      const q = washPatches[i];
+      if (!q.active) continue;
+      const d = Math.hypot(q.cx - cx, q.cz - cz);
+      if (d < 4.3) return false;
+      if (d < 6.6) nearPatches++;
+    }
+    if (nearPatches >= 4) return false;
+
+    const ang = rng() * Math.PI * 2;
+    const cAng = Math.cos(ang);
+    const sAng = Math.sin(ang);
+    const rx = 3.18 + rng() * 1.04;
+    const rz = 2.82 + rng() * 0.98;
+    const invRx = 1 / rx;
+    const invRz = 1 / rz;
+    const warp = 0.88 + rng() * 0.55;
+    const seed = rng() * 6.2832;
+    const amp = 2.28 + rng() * 0.26;
+    const boundR = Math.max(rx, rz) * 1.16 + warp * 0.72 + 0.65;
+    const boundR2 = boundR * boundR;
+
+    const extra = function (b) {
+      return peakWouldCoverButt(b, cx, cz, amp, invRx, invRz, seed, warp, cAng, sAng);
+    };
+
+    // Fairness: never take the last dry reachable butt. Briefly shove off the
+    // predicted landing on the opening hops so the first bounce is playable;
+    // demo keeps that shove until the scripted death at 12.2s. After that,
+    // peaks stay purely random (reachableDryCount only — no aiming).
+    // No extra rng() so the demo stream stays stable.
+    if (simTime < 3.15) {
+      const pred = predictLanding();
+      const landButt = findButtUnder(pred.px, pred.pz, LAND_MAGNET);
+      const protect = landButt || { x: pred.px, z: pred.pz };
+      const env = peakEnv(protect.x - cx, protect.z - cz, invRx, invRz, seed, warp, cAng, sAng);
+      if (env > 0.16) {
+        let dx = cx - protect.x;
+        let dz = cz - protect.z;
+        let len = Math.hypot(dx, dz);
+        if (len < 0.05) { dx = 1; dz = 0; len = 1; }
+        const push = (boundR + 0.7) - len;
+        if (push > 0) {
+          const s = (push + 0.35) / len;
+          cx += dx * s;
+          cz += dz * s;
+        }
+      }
+      const e2 = peakEnv(protect.x - cx, protect.z - cz, invRx, invRz, seed, warp, cAng, sAng);
+      if (e2 > 0.14) return false;
+      const protectButt = landButt || { x: protect.x, z: protect.z, scale: 1 };
+      if (extra(protectButt)) return false;
+      // Also keep the hop corridor itself clear so a short magnet snap
+      // cannot land on a peak sitting between takeoff and the pred pad.
+      const predX = pred.px;
+      const minSide = boundR * 0.72 + 0.55;
+      if (Math.abs(cx - predX) < minSide) {
+        cx += (cx >= predX ? 1 : -1) * (minSide - Math.abs(cx - predX) + 0.4);
+      }
+    }
+    // Demo death: at most one normally sized peak on the predicted landing
+    // if it would otherwise go dry before touchdown. Never stack on an
+    // existing peak center (max-merge already caps overlapping height).
+    let pinLanding = false;
+    if (demoMode && simTime > 12.2) {
+      const predD = predictLanding();
+      const landD = findButtUnder(predD.px, predD.pz, LAND_MAGNET);
+      const aim = landD || { x: predD.px, z: predD.pz };
+      if (peakHoldLeft(aim.x, aim.z) < predD.tRem + 0.18) {
+        let minC = Infinity;
+        for (let i = 0; i < washPatches.length; i++) {
+          const q = washPatches[i];
+          if (!q.active) continue;
+          const d = Math.hypot(q.cx - aim.x, q.cz - aim.z);
+          if (d < minC) minC = d;
+        }
+        if (minC > 2.5) {
+          const ocx = cx, ocz = cz;
+          cx = aim.x;
+          cz = aim.z;
+          if (reachableDryCount(extra) <= 0) {
+            cx = ocx;
+            cz = ocz;
+          } else {
+            pinLanding = true;
+          }
+        }
+      }
+    }
+    if (reachableDryCount(extra) < 2) {
+      const pred2 = predictLanding();
+      const side = (cx >= pred2.px ? 1 : -1);
+      cx += side * (boundR + 1.8);
+      if (reachableDryCount(extra) < 2) return false;
+    }
+
+    slot.active = true;
+    slot.cx = cx;
+    slot.cz = cz;
+    slot.amp = amp;
+    slot.invRx = invRx;
+    slot.invRz = invRz;
+    slot.seed = seed;
+    slot.warp = warp;
+    slot.cAng = cAng;
+    slot.sAng = sAng;
+    slot.boundR = boundR;
+    slot.boundR2 = boundR2;
+    slot.age = 0;
+    slot.riseDur = 0.22 + rng() * 0.10;
+    slot.holdDur = (pinLanding ? 0.98 : 0.88) + rng() * 0.36;
+    slot.fallDur = 0.70 + rng() * 0.26;
+    slot.lifeDur = slot.riseDur + slot.holdDur + slot.fallDur;
+    slot.hitSet.clear();
+    return true;
+  }
+
+  function recordHopWash() {
+    const s = sampleReachableButts();
+    if (s.total <= 0) return;
+    washHopAccum.hops++;
+    washHopAccum.pctSum += s.wetPct;
+    washHopAccum.wetSum += s.wet;
+    washHopAccum.drySum += s.dry;
+    washHopAccum.totalSum += s.total;
+    if (s.wetPct < washHopAccum.minWetPct) washHopAccum.minWetPct = s.wetPct;
+    if (s.wetPct > washHopAccum.maxWetPct) washHopAccum.maxWetPct = s.wetPct;
+    if (!s.hasDry) washHopAccum.missingDry++;
+    if (washHopAccum.pcts.length < 48) washHopAccum.pcts.push(+s.wetPct.toFixed(3));
+  }
+
+  function findButtUnder(x, z, pad) {
+    // Nearest butt only — wetness must NOT bias the magnet (waves stay the skill).
+    let best = null;
+    let bestD = Infinity;
+    const extra = pad || 0;
+    for (const b of activeButts.values()) {
+      const d = Math.hypot(x - b.x, z - b.z);
+      if (d <= b.radius + extra && d < bestD) {
+        best = b;
+        bestD = d;
+      }
+    }
+    return best;
+  }
+
+  function launchFromButt(b) {
+    const hop = hopLaunchParams(b.sizeClass);
+    const vy = hop.vy, vz = hop.vz;
+
+    // Forward direction follows camera yaw in curving mode
+    const fwdX = -Math.sin(camYaw);
+    const fwdZ = -Math.cos(camYaw);
+    boy.vy = vy;
+    boy.baseVz = vz;
+    boy.vx = fwdX * (-vz) + boy.vx * 0.22;
+    boy.vz = fwdZ * (-vz);
+    boy.bounceSquash = 1.0;
+    boy.lastLaunchClass = b.sizeClass;
+    boy.hopCount++;
+    b.squish = 1.0;
+    recordHopWash();
+
+    spawnParticles(b.x, BUTT_PIN_Y + 0.65 * b.scale, b.z, b.sizeClass === "big" ? 14 : 8, 3.6, 4.2, "pop");
+    if (!demoMode && navigator.vibrate) {
+      try { navigator.vibrate(b.sizeClass === "big" ? 24 : 12); } catch (_) {}
+    }
+  }
+
+  function triggerDeath(reason, hitButt) {
+    gameState = "dead";
+    deathReason = reason;
+    deathTime = simTime;
+    cueDeathMusic();
+
+    if (survivalTime > bestTime) bestTime = survivalTime;
+    if (demoMode) {
+      demoScoreRows = [{ name: DEMO_PLAYER, time: survivalTime }];
+    } else {
+      saveScore(currentPlayerName, survivalTime).then(() => {
+        bestTime = playerBest(currentPlayerName);
+        updateHudTexts();
+        if (finalBest) finalBest.textContent = bestTime.toFixed(1) + "s";
+        renderBoards();
+      });
+    }
+
+    if (reason === "wet" && hitButt) {
+      hitButt.revealWet = true;
+      boy.slipDirX = (boy.x >= hitButt.x ? 1 : -1);
+      boy.vx = boy.slipDirX * 6.8;
+      boy.vy = 4.2;
+      boy.vz = -2.2;
+      boy.slipSpin = 1.0;
+      spawnParticles(hitButt.x, BUTT_PIN_Y + 0.7, hitButt.z, 22, 5.2, 6.2, "splash");
+      deathTitle.textContent = "Oh no! Wet Butt!";
+      deathTitle.className = "death-title wet";
+    } else {
+      boy.vx *= 0.25;
+      boy.vy = -2.5;
+      boy.vz *= 0.25;
+      spawnParticles(boy.x, oceanHeight(boy.x, boy.z, simTime) + 0.2, boy.z, 26, 5.6, 7.2, "splash");
+      deathTitle.textContent = "Plop!";
+      deathTitle.className = "death-title";
+    }
+
+    if (!demoMode && navigator.vibrate) {
+      try { navigator.vibrate([45, 40, 80]); } catch (_) {}
+    }
+
+    finalScore.textContent = survivalTime.toFixed(1) + "s";
+    finalBest.textContent = bestTime.toFixed(1) + "s";
+    if (deathPlayer) deathPlayer.textContent = currentPlayerName;
+    renderBoards();
+    updateHudTexts();
+    deathCardShown = false;
+    deathOverlay.classList.add("hidden");
+  }
+
+  function maybeShowDeathCard() {
+    if (deathCardShown || gameState !== "dead") return;
+    if (simTime - deathTime < DEATH_CARD_DELAY) return;
+    if (!musicDeathTagReady) return;
+    deathCardShown = true;
+    deathOverlay.classList.remove("hidden");
+  }
+
+  function resetRun(startPlaying) {
+    worldSeed = demoMode ? 133742 : ((Date.now() ^ 0x5a5a5a) >>> 0);
+    rng = mulberry32(worldSeed);
+    simTime = 0;
+    survivalTime = 0;
+    deathTime = 0;
+    deathCardShown = false;
+    washSpawnCooldown = 0.12;
+    washHopAccum.hops = 0;
+    washHopAccum.pctSum = 0;
+    washHopAccum.minWetPct = 1;
+    washHopAccum.maxWetPct = 0;
+    washHopAccum.missingDry = 0;
+    washHopAccum.wetSum = 0;
+    washHopAccum.drySum = 0;
+    washHopAccum.totalSum = 0;
+    washHopAccum.pcts = [];
+    steerX = 0;
+    steerZ = 0;
+    camYaw = 0;
+
+    activeButts.clear();
+    instButtMesh.count = 0;
+    instRingMesh.count = 0;
+    fieldCellX = NaN;
+    fieldCellZ = NaN;
+    buttFieldDirty = true;
+    for (let i = 0; i < MAX_WASH_PATCHES; i++) {
+      const p = washPatches[i];
+      p.active = false;
+      p._phase = 0;
+      p.hitSet.clear();
+    }
+    for (const p of particles) { p.active = false; p.mesh.visible = false; }
+
+    boy.x = 0;
+    boy.z = 0;
+    boy.y = BUTT_PIN_Y + 1.1;
+    boy.vx = 0;
+    boy.vy = 10.6;
+    boy.vz = -6.8;
+    boy.baseVz = -6.8;
+    boy.bounceSquash = 0;
+    boy.slipSpin = 0;
+    boy.lastLaunchClass = "medium";
+    boy.hopCount = 0;
+
+    syncButtField(0, 0);
+    spawnWashPatch();
+    spawnWashPatch();
+    spawnWashPatch();
+    spawnWashPatch();
+    spawnWashPatch();
+
+    camPosSmooth.set(0, 14.2, 13.8);
+    camLookSmooth.set(0, 0.7, -24);
+    applyCamera(0.016, true);
+
+    deathOverlay.classList.add("hidden");
+    if (startPlaying) {
+      gameState = "playing";
+      titleOverlay.classList.add("hidden");
+      startGameplayMusic();
+    } else {
+      gameState = "title";
+      titleOverlay.classList.remove("hidden");
+      stopGameplayMusic();
+    }
+    updateHudTexts();
+    stepSim(0);
+  }
+
+  // =========================================================================
+  // 11. DETERMINISTIC DEMO BOT (Used only in ?t= / window.__seek mode)
+  // =========================================================================
+  function computeDemoSteer() {
+    const pred = predictLanding();
+    // Survive on dry butts until ~12.2s, then aim at a currently covering peak for the scripted death
+    const seekWet = simTime > 12.2;
+    const onlyWet = simTime > 12.85;
+    let target = null;
+    let bestScore = -1e9;
+    for (const b of activeButts.values()) {
+      const dz = b.z - boy.z;
+      if (dz > -0.6 || dz < -36) continue;
+      const distToPred = Math.hypot(b.x - pred.px, b.z - pred.pz);
+      if (distToPred > 20.0) continue;
+      const cover = peakCover(b.x, b.z);
+      const isWet = isButtHazard(b);
+      const holdLeft = peakHoldLeft(b.x, b.z);
+      if (!seekWet && isWet) continue;
+      if (onlyWet && !isWet && cover < 0.22) continue;
+      let sc = -distToPred * 2.4;
+      if (seekWet) {
+        sc += isWet ? 48 : -28;
+        sc += cover * 52;
+        if (holdLeft < pred.tRem + 0.06) sc -= 90;
+        else sc += Math.min(holdLeft, 1.4) * 28;
+      } else {
+        sc -= cover * 36;
+        if (simTime > 2.0 && simTime < 6.5 && b.sizeClass === "big") sc += 18;
+        if (simTime > 8.0 && simTime < 12.0 && b.sizeClass === "small") sc += 10;
+      }
+      if (sc > bestScore) { bestScore = sc; target = b; }
+    }
+    if (!target) {
+      for (const b of activeButts.values()) {
+        const dz = b.z - boy.z;
+        if (dz > -0.6 || dz < -48) continue;
+        const isWet = isButtHazard(b);
+        if (!seekWet && isWet) continue;
+        if (seekWet && !isWet && peakCover(b.x, b.z) < 0.18) continue;
+        const distToPred = Math.hypot(b.x - pred.px, b.z - pred.pz);
+        const sc = -distToPred - (seekWet ? -peakCover(b.x, b.z) * 24 : peakCover(b.x, b.z) * 20);
+        if (sc > bestScore) { bestScore = sc; target = b; }
+      }
+    }
+    if (!target && !seekWet) {
+      for (const b of activeButts.values()) {
+        if (isButtHazard(b)) continue;
+        const d = Math.hypot(b.x - pred.px, b.z - pred.pz);
+        if (d > 26) continue;
+        const sc = -d;
+        if (sc > bestScore) { bestScore = sc; target = b; }
+      }
+    }
+    if (!target && !seekWet) {
+      // All nearby pads soaked — slide sideways rather than magnet onto a wet butt
+      steerX = (Math.sin(simTime * 3.1) >= 0 ? 1 : -1);
+      steerZ = 0.35;
+      return;
+    }
+    if (!target) { steerX = 0; steerZ = 0; return; }
+    const dx = target.x - pred.px;
+    const dz = target.z - pred.pz;
+    const gain = pred.tRem < 0.5 ? 1.6 : 0.95;
+    steerX = Math.max(-1, Math.min(1, dx * gain));
+    steerZ = Math.max(-1, Math.min(1, -dz * gain));
+  }
+
+  // =========================================================================
+  // 12. FIXED-STEP SIMULATION UPDATE
+  // =========================================================================
+  function stepSim(dt) {
+    simTime += dt;
+
+    camYaw = 0;
+
+    washSpawnCooldown -= dt;
+    if (washSpawnCooldown <= 0) {
+      spawnWashPatch();
+      if (rng() < 0.95) spawnWashPatch();
+      if (rng() < 0.82) spawnWashPatch();
+      if (rng() < 0.42) spawnWashPatch();
+      washSpawnCooldown = 0.078 + rng() * 0.044;
+    }
+
+    visStamp++;
+    for (let i = 0; i < MAX_WASH_PATCHES; i++) {
+      const wp = washPatches[i];
+      if (!wp.active) continue;
+      wp.age += dt;
+      if (wp.age >= wp.lifeDur) {
+        wp.active = false;
+        wp._phase = 0;
+      }
+    }
+    syncPeakUniforms();
+
+    for (let i = 0; i < MAX_WASH_PATCHES; i++) {
+      const wp = washPatches[i];
+      if (!wp.active || wp._phase < 0.12) continue;
+      forEachButtNearPatch(wp, function (b) {
+        if (b.visStamp !== visStamp) {
+          b.visCover = 0;
+          b.wetTimer = 0;
+          b.visStamp = visStamp;
+        }
+        const top = BUTT_PIN_Y + BUTT_TOP_K * b.scale;
+        const h = oceanHeight(b.x, b.z, simTime);
+        const over = h - (top - PEAK_TOP_EPS);
+        if (over > 0) {
+          if (!wp.hitSet.has(b.key)) wp.hitSet.add(b.key);
+          b.wetTimer = 1;
+          b.visCover = Math.max(b.visCover, Math.min(1, over / 0.85));
+        }
+      });
+    }
+
+    // Boy physics
+    if (gameState === "title") {
+      // Idle gentle bounce in place on starting butt
+      boy.x = 0; boy.z = 0;
+      const b0 = activeButts.get("0,0");
+      const h0 = BUTT_PIN_Y + 0.72;
+      boy.y = h0 + Math.abs(Math.sin(simTime * 3.1)) * 2.4;
+      if (b0 && Math.abs(Math.sin(simTime * 3.1)) < 0.12) b0.squish = 0.55;
+    } else if (gameState === "playing") {
+      survivalTime += dt;
+      if (demoMode) computeDemoSteer();
+
+      // Steering mapped to camera axes
+      const rightX = Math.cos(camYaw);
+      const rightZ = -Math.sin(camYaw);
+      const fwdX = -Math.sin(camYaw);
+      const fwdZ = -Math.cos(camYaw);
+
+      boy.vx += (rightX * steerX + fwdX * steerZ * 0.82) * STEER_ACCEL * dt;
+      boy.vz += (rightZ * steerX + fwdZ * steerZ * 0.82) * STEER_ACCEL * dt;
+
+      // Gentle air damping toward natural cruise
+      boy.vx *= Math.pow(0.24, dt);
+      const desiredVz = fwdZ * (-boy.baseVz);
+      boy.vz += (desiredVz - boy.vz) * Math.min(1, dt * 1.15);
+
+      boy.vy -= GRAVITY * dt;
+      boy.x += boy.vx * dt;
+      boy.y += boy.vy * dt;
+      boy.z += boy.vz * dt;
+
+      if (boy.bounceSquash > 0) boy.bounceSquash = Math.max(0, boy.bounceSquash - dt * 4.5);
+
+      // Gentle magnet: snap toward the nearest butt in reach (wet or dry — nearest only).
+      // Demo-only: do not magnet onto a soaked/covering pad before the scripted death.
+      if (boy.vy < 0) {
+        let magButt = findButtUnder(boy.x, boy.z, LAND_MAGNET);
+        if (demoMode && simTime < 12.2 && magButt && isButtHazard(magButt)) {
+          let best = null, bestD = Infinity;
+          for (const b of activeButts.values()) {
+            if (isButtHazard(b)) continue;
+            const d = Math.hypot(boy.x - b.x, boy.z - b.z);
+            if (d <= b.radius + LAND_MAGNET && d < bestD) { best = b; bestD = d; }
+          }
+          magButt = best;
+        }
+        if (magButt) {
+          const md = Math.hypot(boy.x - magButt.x, boy.z - magButt.z);
+          const reach = magButt.radius + LAND_MAGNET;
+          if (md > 0.04 && md < reach) {
+            const pull = Math.min(1, dt * 9.0) * (1 - md / reach);
+            boy.x += (magButt.x - boy.x) * pull;
+            boy.z += (magButt.z - boy.z) * pull;
+          }
+        }
+      }
+
+      // Check landing
+      const surfaceH = oceanHeight(boy.x, boy.z, simTime);
+      let hitButt = findButtUnder(boy.x, boy.z, LAND_MAGNET);
+      if (demoMode && simTime < 12.2 && hitButt && isButtHazard(hitButt)) {
+        let best = null, bestD = Infinity;
+        for (const b of activeButts.values()) {
+          if (isButtHazard(b)) continue;
+          const d = Math.hypot(boy.x - b.x, boy.z - b.z);
+          if (d <= b.radius + LAND_MAGNET && d < bestD) { best = b; bestD = d; }
+        }
+        hitButt = best;
+      }
+      const landY = hitButt ? (BUTT_PIN_Y + 0.58 * hitButt.scale) : (surfaceH + 0.10);
+
+      if (boy.vy <= 0 && boy.y <= landY) {
+        boy.y = landY;
+        if (hitButt) {
+          if (isButtHazard(hitButt)) {
+            triggerDeath("wet", hitButt);
+          } else {
+            launchFromButt(hitButt);
+          }
+        } else {
+          triggerDeath("water", null);
+        }
+      }
+    } else if (gameState === "dead") {
+      // Slide / splash animation
+      const surfaceH = oceanHeight(boy.x, boy.z, simTime);
+      boy.vy -= GRAVITY * dt;
+      boy.x += boy.vx * dt;
+      boy.y += boy.vy * dt;
+      boy.z += boy.vz * dt;
+      if (boy.y < surfaceH - 0.55) {
+        boy.y = surfaceH - 0.55;
+        boy.vx *= 0.85;
+        boy.vz *= 0.85;
+        boy.vy = 0;
+      }
+      boy.slipSpin += dt * 7.5;
+      maybeShowDeathCard();
+    }
+
+    // Recycle & spawn endless butt field around boy
+    syncButtField(boy.x, boy.z);
+
+    let matDirty = false;
+    let colDirty = false;
+    if (buttFieldDirty) {
+      let instN = 0;
+      for (const b of activeButts.values()) {
+        if (instN >= MAX_BUTT_INSTANCES) break;
+        if (b.squish > 0) b.squish = Math.max(0, b.squish - dt * 4.2);
+        b.slot = instN;
+        if (b.visStamp !== visStamp) {
+          b.visCover = 0;
+          b.wetTimer = 0;
+        }
+        const sq = b.squish > 0 ? Math.sin(b.squish * Math.PI) * 0.28 : 0;
+        writeButtMatrix(b, instN, sq);
+        writeButtColor(b, instN);
+        instN++;
+      }
+      instButtMesh.count = instN;
+      instRingMesh.count = instN;
+      matDirty = true;
+      colDirty = true;
+      buttFieldDirty = false;
+    } else {
+      for (const b of activeButts.values()) {
+        const slot = b.slot;
+        const wasSquish = b.squish > 0;
+        if (wasSquish) b.squish = Math.max(0, b.squish - dt * 4.2);
+        if (slot < 0) continue;
+        if (wasSquish || b.squish > 0) {
+          const sq = b.squish > 0 ? Math.sin(b.squish * Math.PI) * 0.28 : 0;
+          writeButtMatrix(b, slot, sq);
+          matDirty = true;
+        }
+        if (b.visStamp !== visStamp && (b.visCover > 0 || b.wetTimer > 0)) {
+          const prev = b.visCover;
+          b.visCover = 0;
+          b.wetTimer = 0;
+          writeButtColor(b, slot);
+          colDirty = true;
+          if (prev > 0.18) {
+            const sq = b.squish > 0 ? Math.sin(b.squish * Math.PI) * 0.28 : 0;
+            writeButtMatrix(b, slot, sq);
+            matDirty = true;
+          }
+        } else if (b.visStamp === visStamp) {
+          writeButtColor(b, slot);
+          colDirty = true;
+          const sq = b.squish > 0 ? Math.sin(b.squish * Math.PI) * 0.28 : 0;
+          writeButtMatrix(b, slot, sq);
+          matDirty = true;
+        } else if (b.revealWet) {
+          writeButtColor(b, slot);
+          colDirty = true;
+        }
+      }
+    }
+
+    if (matDirty) {
+      instButtMesh.instanceMatrix.needsUpdate = true;
+      instRingMesh.instanceMatrix.needsUpdate = true;
+    }
+    if (colDirty && instButtMesh.instanceColor) instButtMesh.instanceColor.needsUpdate = true;
+
+    // Update boy visual pose
+    boyVis.root.position.set(boy.x, boy.y, boy.z);
+    const sqB = Math.sin(boy.bounceSquash * Math.PI) * 0.22;
+    boyVis.root.scale.set(1 + sqB * 0.6, 1 - sqB, 1 + sqB * 0.6);
+    if (gameState === "dead") {
+      boyVis.root.rotation.set(boy.slipSpin * 0.8, camYaw, boy.slipDirX * boy.slipSpin);
+      boyVis.armL.rotation.z = -2.2;
+      boyVis.armR.rotation.z = 2.2;
+      boyVis.legL.rotation.x = 0.6;
+      boyVis.legR.rotation.x = -0.6;
+    } else {
+      const tiltBank = Math.max(-0.35, Math.min(0.35, -boy.vx * 0.045));
+      const pitch = Math.max(-0.32, Math.min(0.35, boy.vy * 0.025));
+      boyVis.root.rotation.set(pitch, camYaw, tiltBank);
+      const highFrac = Math.min(1, Math.max(0, (boy.y - 2.0) / 6.5));
+      const kick = Math.sin(simTime * 14) * (0.35 + highFrac * 0.55);
+      boyVis.armL.rotation.z = -0.45 - highFrac * 1.65 + Math.sin(simTime * 12) * 0.25;
+      boyVis.armR.rotation.z =  0.45 + highFrac * 1.65 - Math.sin(simTime * 12) * 0.25;
+      boyVis.legL.rotation.x = kick;
+      boyVis.legR.rotation.x = -kick;
+    }
+
+    // Update landing shadow (big & blurry when high, tight & sharp as he falls)
+    if (gameState === "playing") {
+      const pred = predictLanding();
+      const predButt = findButtUnder(pred.px, pred.pz, LAND_MAGNET * 0.35);
+      const waterSh = oceanHeight(pred.px, pred.pz, simTime);
+      const shH = Math.max(waterSh + 0.04, predButt ? (BUTT_PIN_Y + 1.05 * predButt.scale) : (waterSh + 0.08));
+      const alt = Math.max(0, boy.y - shH);
+      const highNorm = Math.min(1, alt / 8.5);
+      const outerRadius = 1.15 + highNorm * 4.4;
+      const innerRadius = 0.85 + highNorm * 0.50;
+
+      shadowGroup.visible = true;
+      shadowGroup.position.set(pred.px, shH, pred.pz);
+      shadowOuter.scale.set(outerRadius, 1, outerRadius);
+      shadowOuterMat.opacity = 0.74 + (1 - highNorm) * 0.20;
+      shadowInner.scale.set(innerRadius, 1, innerRadius);
+      shadowInnerMat.opacity = Math.pow(1 - highNorm, 1.35) * 0.92;
+    } else {
+      shadowGroup.visible = false;
+    }
+
+    // Update particles
+    for (let i = 0; i < MAX_PARTICLES; i++) {
+      const p = particles[i];
+      if (!p.active) continue;
+      p.life += dt;
+      if (p.life >= p.maxLife) { p.active = false; p.mesh.visible = false; continue; }
+      p.vy -= GRAVITY * 0.85 * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.z += p.vz * dt;
+      p.mesh.position.set(p.x, p.y, p.z);
+      const s = p.scale * (1 - p.life / p.maxLife);
+      p.mesh.scale.setScalar(Math.max(0.05, s));
+    }
+
+    // Update ocean & sky position
+    updateOceanMesh(boy.x, boy.z);
+    skyDome.position.set(boy.x, 0, boy.z);
+    cloudGroup.position.set(boy.x, 0, boy.z);
+    buttIslands.position.set(boy.x, 0, boy.z);
+    buttIslands.rotation.y = camYaw * 0.6; // drift partway with the Cam 3 pan so it never swings past them
+
+    applyCamera(dt, false);
+    updateHudTexts();
+  }
+
+  function applyCamera(dt, snap) {
+    camModeIdx = 0;
+    camYaw = 0;
+    const backX = Math.sin(camYaw);
+    const backZ = Math.cos(camYaw);
+    const rightX = Math.cos(camYaw);
+    const rightZ = -Math.sin(camYaw);
+
+    // Cam 1: Low Wide — locked
+    const latDrift = 0;
+    const camDist = 11.6;
+    const camHeight = 9.6 + Math.max(0, boy.y) * 0.82;
+    const lookAhead = 24.0;
+    const lookY = 0.55;
+    const bankRoll = 0;
+
+    camWantPos.set(
+      boy.x + backX * camDist + rightX * latDrift,
+      camHeight,
+      boy.z + backZ * camDist + rightZ * latDrift
+    );
+    camWantLook.set(
+      boy.x - backX * lookAhead,
+      lookY,
+      boy.z - backZ * lookAhead
+    );
+
+    if (snap) {
+      camPosSmooth.copy(camWantPos);
+      camLookSmooth.copy(camWantLook);
+    } else {
+      const smoothK = Math.min(1, dt * 7.5);
+      camPosSmooth.lerp(camWantPos, smoothK);
+      camLookSmooth.lerp(camWantLook, smoothK);
+    }
+    camera.position.copy(camPosSmooth);
+    camera.lookAt(camLookSmooth);
+    if (bankRoll !== 0) camera.rotateZ(bankRoll);
+  }
+
+  // =========================================================================
+  // 13. TOUCH & MOUSE ONE-THUMB STEERING + UI BUTTONS
+  // =========================================================================
+  let dragging = false;
+  let dragId = null;
+  let dragOriginX = 0;
+  let dragOriginY = 0;
+  const DRAG_RADIUS = 62;
+
+  function onPointerDown(e) {
+    if (e.target.closest("button, input, textarea, select, .player-picker, .scoreboard, label")) return;
+    unlockAudio();
+    if (gameState === "title") {
+      readPlayerFromUI();
+      updateHudTexts();
+      resetRun(true);
+      return;
+    }
+    if (gameState === "dead") {
+      if (simTime - deathTime > DEATH_CARD_DELAY) resetRun(true);
+      return;
+    }
+    if (dragging) return;
+    dragging = true;
+    dragId = e.pointerId;
+    dragOriginX = e.clientX;
+    dragOriginY = e.clientY;
+    dragRing.style.display = "block";
+    dragRing.style.left = dragOriginX + "px";
+    dragRing.style.top = dragOriginY + "px";
+    dragKnob.style.transform = "translate(-50%, -50%)";
+    if (!hasDraggedOnce) {
+      hasDraggedOnce = true;
+      hintPill.classList.add("hidden");
+    }
+  }
+
+  function onPointerMove(e) {
+    if (!dragging || e.pointerId !== dragId) return;
+    const dx = e.clientX - dragOriginX;
+    const dy = e.clientY - dragOriginY;
+    const mag = Math.hypot(dx, dy);
+    const clamped = Math.min(mag, DRAG_RADIUS);
+    const nx = mag > 0.001 ? (dx / mag) * (clamped / DRAG_RADIUS) : 0;
+    const ny = mag > 0.001 ? (dy / mag) * (clamped / DRAG_RADIUS) : 0;
+    steerX = nx;
+    steerZ = -ny; // dragging up = reach farther forward
+    dragKnob.style.transform = "translate(calc(-50% + " + (nx * 24).toFixed(1) + "px), calc(-50% + " + (ny * 24).toFixed(1) + "px))";
+  }
+
+  function onPointerUp(e) {
+    if (!dragging || e.pointerId !== dragId) return;
+    dragging = false;
+    dragId = null;
+    steerX = 0;
+    steerZ = 0;
+    dragRing.style.display = "none";
+  }
+
+  window.addEventListener("pointerdown", onPointerDown, { passive: true });
+  window.addEventListener("pointermove", onPointerMove, { passive: true });
+  window.addEventListener("pointerup", onPointerUp, { passive: true });
+  window.addEventListener("pointercancel", onPointerUp, { passive: true });
+
+  // Desktop keyboard bonus
+  const keys = {};
+  window.addEventListener("keydown", e => {
+    const typing = e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.isContentEditable);
+    if (typing) return;
+    keys[e.code] = true;
+    if (e.code === "Space" && (gameState === "title" || gameState === "dead")) {
+      if (gameState === "title") { readPlayerFromUI(); updateHudTexts(); }
+      unlockAudio();
+      resetRun(true);
+    }
+    updateKeySteer();
+  });
+  window.addEventListener("keyup", e => { keys[e.code] = false; updateKeySteer(); });
+  function updateKeySteer() {
+    if (dragging || demoMode) return;
+    steerX = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0);
+    steerZ = (keys.ArrowUp || keys.KeyW ? 1 : 0) - (keys.ArrowDown || keys.KeyS ? 1 : 0);
+  }
+
+  startBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    readPlayerFromUI();
+    updateHudTexts();
+    unlockAudio();
+    resetRun(true);
+  });
+  retryBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    unlockAudio();
+    resetRun(true);
+  });
+
+  function syncMuteBtn() {
+    muteBtn.classList.toggle("is-off", muted);
+    muteBtn.setAttribute("aria-pressed", muted ? "false" : "true");
+    muteBtn.setAttribute("aria-label", muted ? "Music off" : "Music on");
+  }
+  muteBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    muted = !muted;
+    syncMuteBtn();
+    applyMasterMute();
+    if (muted) {
+      stopSongClip();
+    } else {
+      unlockAudio();
+      if (gameState === "title") playSongClip(false);
+    }
+  });
+
+  function onResize() {
+    const w = window.innerWidth, h = window.innerHeight;
+    camera.aspect = w / h;
+    camera.fov = w < h ? 66 : 56;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h);
+  }
+  window.addEventListener("resize", onResize);
+  onResize();
+
+  // =========================================================================
+  // 14. DETERMINISTIC SEEK HOOK (for review-gate.mjs & screenshot scripts)
+  // =========================================================================
+  const FIXED_DT = 1 / 60;
+  function seekTo(targetT) {
+    demoMode = true;
+    seekFrozen = true;
+    stopGameplayMusic();
+    stopSongClip();
+    hintPill.classList.add("hidden");
+
+    const t = Math.max(0, Number(targetT) || 0);
+    if (t < simTime - 1e-6 || gameState === "title") {
+      resetRun(true);
+    }
+    while (simTime + FIXED_DT * 0.5 < t) {
+      stepSim(FIXED_DT);
+    }
+    if (t > simTime) {
+      stepSim(t - simTime);
+    }
+    applyCamera(FIXED_DT, true);
+    renderer.render(scene, camera);
+  }
+
+  window.__seek = seekTo;
+  window.__setCamMode = function () {
+    camModeIdx = 0;
+    camYaw = 0;
+    applyCamera(FIXED_DT, true);
+    renderer.render(scene, camera);
+  };
+  window.__debugState = function () {
+    return {
+      gameState, simTime, survivalTime, deathReason, deathCardShown,
+      boy: { x: boy.x, y: boy.y, z: boy.z, vy: boy.vy, hopCount: boy.hopCount, lastLaunchClass: boy.lastLaunchClass },
+      activeButts: activeButts.size,
+      wetButts: [...activeButts.values()].filter(b => b.wetTimer > 0 || isButtHazard(b)).length,
+      camMode: CAM_MODES[camModeIdx].label
+    };
+  };
+  window.__washDebug = function () {
+    const now = sampleReachableButts();
+    const patches = [];
+    for (let i = 0; i < washPatches.length; i++) {
+      const p = washPatches[i];
+      if (!p.active) continue;
+      patches.push({
+        cx: +p.cx.toFixed(2),
+        cz: +p.cz.toFixed(2),
+        amp: +p.amp.toFixed(3),
+        rx: +(1 / p.invRx).toFixed(2),
+        rz: +(1 / p.invRz).toFixed(2),
+        seed: +p.seed.toFixed(3),
+        warp: +p.warp.toFixed(3),
+        age: +p.age.toFixed(3),
+        lifeDur: +p.lifeDur.toFixed(3),
+        phase: +peakPhase(p).toFixed(3),
+        boundR: +p.boundR.toFixed(2),
+        soaked: p.hitSet.size
+      });
+    }
+    const hops = washHopAccum.hops;
+    const pred = predictLanding();
+    const landB = findButtUnder(pred.px, pred.pz, LAND_MAGNET);
+    const landing = landB ? {
+      key: landB.key,
+      wetTimer: +landB.wetTimer.toFixed(3),
+      washed: isButtWashed(landB),
+      hazard: isButtHazard(landB),
+      cover: +peakCover(landB.x, landB.z).toFixed(3),
+      surfaceH: +oceanHeight(landB.x, landB.z, simTime).toFixed(3),
+      top: +(BUTT_PIN_Y + BUTT_TOP_K * landB.scale).toFixed(3)
+    } : null;
+    return {
+      simTime: +simTime.toFixed(3),
+      gameState,
+      survivalTime: +survivalTime.toFixed(3),
+      deathReason,
+      landing,
+      boy: { x: boy.x, z: boy.z, hopCount: boy.hopCount, lastLaunchClass: boy.lastLaunchClass },
+      patches,
+      reachableNow: {
+        total: now.total,
+        wet: now.wet,
+        dry: now.dry,
+        wetPct: +now.wetPct.toFixed(4),
+        hasDry: now.hasDry,
+        tRem: +now.tRem.toFixed(3),
+        reach: +now.reach.toFixed(2)
+      },
+      perHop: {
+        hops,
+        meanWetPct: hops ? +(washHopAccum.pctSum / hops).toFixed(4) : 0,
+        minWetPct: hops ? +washHopAccum.minWetPct.toFixed(4) : 0,
+        maxWetPct: hops ? +washHopAccum.maxWetPct.toFixed(4) : 0,
+        hopsMissingDry: washHopAccum.missingDry,
+        meanWetCount: hops ? +(washHopAccum.wetSum / hops).toFixed(2) : 0,
+        meanDryCount: hops ? +(washHopAccum.drySum / hops).toFixed(2) : 0,
+        meanTotal: hops ? +(washHopAccum.totalSum / hops).toFixed(2) : 0,
+        hopWetPcts: washHopAccum.pcts.slice()
+      }
+    };
+  };
+  window.__musicDebug = function () {
+    const now = audioCtx ? audioCtx.currentTime : null;
+    const tagStarted = !!(tagSource && scheduledTagTime != null && now != null && now >= scheduledTagTime - 0.0005);
+    return {
+      gameState,
+      muted,
+      audioUnlocked,
+      audioCtxState: audioCtx ? audioCtx.state : null,
+      currentTime: now,
+      loopStartTime: loopCtxStartTime,
+      scheduledTagTime,
+      loopPlaying: !!(loopPlaying && loopSource),
+      tagPlaying: tagStarted && !!tagSource,
+      loopBufferLoaded: !!loopBuffer,
+      tagBufferLoaded: !!tagBuffer,
+      loopDuration: LOOP_DURATION,
+      tagDuration: TAG_DURATION,
+      musicDeathTagReady,
+      wantGameplayMusic
+    };
+  };
+
+  // =========================================================================
+  // 15. INIT & MAIN LOOP
+  // =========================================================================
+  buildPlayerPicker();
+  renderBoards();
+  updateHudTexts();
+  if (demoMode) {
+    currentPlayerName = DEMO_PLAYER;
+    bestTime = 0;
+    updateHudTexts();
+    const initT = parseFloat(urlParams.get("t")) || 0;
+    seekTo(initT);
+  } else {
+    resetRun(false);
+    stepSim(FIXED_DT);
+    renderer.render(scene, camera);
+    preloadMusicBuffers();
+    // Attempt title song playback (silently ignored on iOS until first tap)
+    playSongClip(false);
+    refreshSharedScores().then(() => {
+      bestTime = playerBest(currentPlayerName);
+      updateHudTexts();
+      renderBoards();
+    });
+  }
+  window.__sceneReady = true;
+
+  let lastTs = performance.now();
+  function animate(now) {
+    requestAnimationFrame(animate);
+    if (seekFrozen) {
+      renderer.render(scene, camera);
+      return;
+    }
+    const rawDt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+    lastTs = now;
+    stepSim(rawDt);
+    renderer.render(scene, camera);
+  }
+  requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>
