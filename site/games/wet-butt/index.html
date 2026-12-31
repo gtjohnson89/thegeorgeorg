@@ -1220,6 +1220,8 @@
   sharedRingGeo.rotateX(-Math.PI / 2);
 
   const SKIN_TONES = [0xffd6b8, 0xfbc8a6, 0xf4ba94, 0xffddc4, 0xedb08a];
+  const GIANT_SKINS = [0x2b1d17, 0x322119, 0x3a2820];
+  const GIANT_RATE = 0.0050;
   const DRY_SPECULAR = new THREE.Color(0x1c1410);
   const WET_SPECULAR = new THREE.Color(0x4b5862); // Very subtle sheen when wet (hard to spot!)
   const REVEAL_SPECULAR = new THREE.Color(0xbce8ff);
@@ -1265,9 +1267,12 @@
   function tintButtColor(b, visCover) {
     instColor.setHex(b.skinHex);
     if (b.revealWet) {
-      instColor.lerp(REVEAL_TINT, 0.55);
+      instColor.lerp(REVEAL_TINT, b.sizeClass === "giant" ? 0.72 : 0.55);
     } else if (visCover > 0.22) {
-      instColor.lerp(UNDER_TINT, Math.min(0.20, visCover * 0.16));
+      const wetAmt = b.sizeClass === "giant"
+        ? Math.min(0.46, visCover * 0.40)
+        : Math.min(0.20, visCover * 0.16);
+      instColor.lerp(UNDER_TINT, wetAmt);
     }
   }
 
@@ -1295,11 +1300,41 @@
     instButtMesh.setColorAt(slot, instColor);
   }
 
+  function cellWantsGiant(gx, gz) {
+    if (gx === 0 && gz === 0) return false;
+    if (Math.abs(gx) <= 2 && gz >= -3) return false;
+    if ((gx === 0 && gz === -2) || (gx === 1 && gz === -1)) return false;
+    return hash2D(gx, gz, worldSeed + 107) < GIANT_RATE;
+  }
+
+  function isGiantCell(gx, gz) {
+    if (!cellWantsGiant(gx, gz)) return false;
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dz = -1; dz <= 1; dz++) {
+        if (dx === 0 && dz === 0) continue;
+        const nx = gx + dx, nz = gz + dz;
+        if (!cellWantsGiant(nx, nz)) continue;
+        if (nz < gz || (nz === gz && nx < gx)) return false;
+      }
+    }
+    return true;
+  }
+
   function createButtData(gx, gz) {
     const isStart = (gx === 0 && gz === 0);
     const rOcc = hash2D(gx, gz, worldSeed + 11);
     // ~98.5% occupancy: almost no open water; rare holes only for a clearly bad miss
     if (!isStart && rOcc > 0.985) return null;
+
+    const giantHere = !isStart && isGiantCell(gx, gz);
+    if (!isStart && !giantHere) {
+      for (let dx = -1; dx <= 1; dx++) {
+        for (let dz = -1; dz <= 1; dz++) {
+          if (dx === 0 && dz === 0) continue;
+          if (isGiantCell(gx + dx, gz + dz)) return null;
+        }
+      }
+    }
 
     const rJx = hash2D(gx, gz, worldSeed + 23);
     const rJz = hash2D(gx, gz, worldSeed + 37);
@@ -1312,6 +1347,9 @@
     if (isStart) {
       sizeClass = "medium";
       scale = 1.08;
+    } else if (giantHere) {
+      sizeClass = "giant";
+      scale = 2.00 + hash2D(gx, gz, worldSeed + 131) * 0.30;
     } else if (gx === 0 && gz === -2) {
       sizeClass = "big";
       scale = 1.48;
@@ -1329,10 +1367,13 @@
       scale = 1.28 + ((rSize - 0.74) / 0.26) * 0.28;
     }
 
-    const x = isStart ? 0 : (gx * CELL_X + (rJx - 0.5) * 0.72);
-    const z = isStart ? 0 : (gz * CELL_Z + (rJz - 0.5) * 0.72);
+    const jitter = giantHere ? 0.22 : 0.72;
+    const x = isStart ? 0 : (gx * CELL_X + (rJx - 0.5) * jitter);
+    const z = isStart ? 0 : (gz * CELL_Z + (rJz - 0.5) * jitter);
     const radius = scale * 1.12;
-    const skinHex = SKIN_TONES[Math.floor(rSkin * SKIN_TONES.length) % SKIN_TONES.length];
+    const skinHex = giantHere
+      ? GIANT_SKINS[Math.floor(rSkin * GIANT_SKINS.length) % GIANT_SKINS.length]
+      : SKIN_TONES[Math.floor(rSkin * SKIN_TONES.length) % SKIN_TONES.length];
 
     return {
       key: gx + "," + gz,
@@ -1923,6 +1964,7 @@
     let vy = 11.4, vz = -7.8;
     if (sizeClass === "small") { vy = 8.4; vz = -5.6; }
     else if (sizeClass === "big") { vy = 16.5; vz = -12.0; }
+    else if (sizeClass === "giant") { vy = 23.3; vz = -14.6; }
     _hopOut.vy = vy;
     _hopOut.vz = vz;
     return _hopOut;
@@ -2081,13 +2123,13 @@
     const ang = rng() * Math.PI * 2;
     const cAng = Math.cos(ang);
     const sAng = Math.sin(ang);
-    const rx = 3.18 + rng() * 1.04;
-    const rz = 2.82 + rng() * 0.98;
+    const rx = 3.12 + rng() * 1.00;
+    const rz = 2.77 + rng() * 0.94;
     const invRx = 1 / rx;
     const invRz = 1 / rz;
     const warp = 0.88 + rng() * 0.55;
     const seed = rng() * 6.2832;
-    const amp = 2.28 + rng() * 0.26;
+    const amp = 2.26 + rng() * 0.25;
     const boundR = Math.max(rx, rz) * 1.16 + warp * 0.72 + 0.65;
     const boundR2 = boundR * boundR;
 
@@ -2179,8 +2221,8 @@
     slot.boundR2 = boundR2;
     slot.age = 0;
     slot.riseDur = 0.22 + rng() * 0.10;
-    slot.holdDur = (pinLanding ? 0.98 : 0.88) + rng() * 0.36;
-    slot.fallDur = 0.70 + rng() * 0.26;
+    slot.holdDur = (pinLanding ? 0.98 : 0.86) + rng() * 0.34;
+    slot.fallDur = 0.67 + rng() * 0.25;
     slot.lifeDur = slot.riseDur + slot.holdDur + slot.fallDur;
     slot.hitSet.clear();
     return true;
@@ -2232,9 +2274,14 @@
     b.squish = 1.0;
     recordHopWash();
 
-    spawnParticles(b.x, BUTT_PIN_Y + 0.65 * b.scale, b.z, b.sizeClass === "big" ? 14 : 8, 3.6, 4.2, "pop");
+    const popN = b.sizeClass === "giant" ? 22 : b.sizeClass === "big" ? 14 : 8;
+    const popSpd = b.sizeClass === "giant" ? 5.4 : 3.6;
+    const popUp = b.sizeClass === "giant" ? 6.6 : 4.2;
+    spawnParticles(b.x, BUTT_PIN_Y + 0.65 * b.scale, b.z, popN, popSpd, popUp, "pop");
     if (!demoMode && navigator.vibrate) {
-      try { navigator.vibrate(b.sizeClass === "big" ? 24 : 12); } catch (_) {}
+      try {
+        navigator.vibrate(b.sizeClass === "giant" ? 36 : b.sizeClass === "big" ? 24 : 12);
+      } catch (_) {}
     }
   }
 
@@ -2376,11 +2423,13 @@
     // Survive on dry butts until ~12.2s, then aim at a currently covering peak for the scripted death
     const seekWet = simTime > 12.2;
     const onlyWet = simTime > 12.85;
+    const lookNear = boy.lastLaunchClass === "giant" ? 58 : 36;
+    const lookFar = boy.lastLaunchClass === "giant" ? 74 : 48;
     let target = null;
     let bestScore = -1e9;
     for (const b of activeButts.values()) {
       const dz = b.z - boy.z;
-      if (dz > -0.6 || dz < -36) continue;
+      if (dz > -0.6 || dz < -lookNear) continue;
       const distToPred = Math.hypot(b.x - pred.px, b.z - pred.pz);
       if (distToPred > 20.0) continue;
       const cover = peakCover(b.x, b.z);
@@ -2398,13 +2447,15 @@
         sc -= cover * 36;
         if (simTime > 2.0 && simTime < 6.5 && b.sizeClass === "big") sc += 18;
         if (simTime > 8.0 && simTime < 12.0 && b.sizeClass === "small") sc += 10;
+        if (b.sizeClass === "giant" && distToPred < 12.0 && simTime > 1.8 && simTime < 8.5) sc += 32;
+        if (b.sizeClass === "giant" && simTime >= 8.5) sc -= 40;
       }
       if (sc > bestScore) { bestScore = sc; target = b; }
     }
     if (!target) {
       for (const b of activeButts.values()) {
         const dz = b.z - boy.z;
-        if (dz > -0.6 || dz < -48) continue;
+        if (dz > -0.6 || dz < -lookFar) continue;
         const isWet = isButtHazard(b);
         if (!seekWet && isWet) continue;
         if (seekWet && !isWet && peakCover(b.x, b.z) < 0.18) continue;
@@ -2447,10 +2498,10 @@
     washSpawnCooldown -= dt;
     if (washSpawnCooldown <= 0) {
       spawnWashPatch();
-      if (rng() < 0.95) spawnWashPatch();
-      if (rng() < 0.82) spawnWashPatch();
-      if (rng() < 0.42) spawnWashPatch();
-      washSpawnCooldown = 0.078 + rng() * 0.044;
+      if (rng() < 0.92) spawnWashPatch();
+      if (rng() < 0.78) spawnWashPatch();
+      if (rng() < 0.38) spawnWashPatch();
+      washSpawnCooldown = 0.084 + rng() * 0.046;
     }
 
     visStamp++;
@@ -2600,7 +2651,7 @@
           b.visCover = 0;
           b.wetTimer = 0;
         }
-        const sq = b.squish > 0 ? Math.sin(b.squish * Math.PI) * 0.28 : 0;
+        const sq = b.squish > 0 ? Math.sin(b.squish * Math.PI) * (b.sizeClass === "giant" ? 0.38 : 0.28) : 0;
         writeButtMatrix(b, instN, sq);
         writeButtColor(b, instN);
         instN++;
@@ -2617,7 +2668,7 @@
         if (wasSquish) b.squish = Math.max(0, b.squish - dt * 4.2);
         if (slot < 0) continue;
         if (wasSquish || b.squish > 0) {
-          const sq = b.squish > 0 ? Math.sin(b.squish * Math.PI) * 0.28 : 0;
+          const sq = b.squish > 0 ? Math.sin(b.squish * Math.PI) * (b.sizeClass === "giant" ? 0.38 : 0.28) : 0;
           writeButtMatrix(b, slot, sq);
           matDirty = true;
         }
@@ -2628,14 +2679,14 @@
           writeButtColor(b, slot);
           colDirty = true;
           if (prev > 0.18) {
-            const sq = b.squish > 0 ? Math.sin(b.squish * Math.PI) * 0.28 : 0;
+            const sq = b.squish > 0 ? Math.sin(b.squish * Math.PI) * (b.sizeClass === "giant" ? 0.38 : 0.28) : 0;
             writeButtMatrix(b, slot, sq);
             matDirty = true;
           }
         } else if (b.visStamp === visStamp) {
           writeButtColor(b, slot);
           colDirty = true;
-          const sq = b.squish > 0 ? Math.sin(b.squish * Math.PI) * 0.28 : 0;
+          const sq = b.squish > 0 ? Math.sin(b.squish * Math.PI) * (b.sizeClass === "giant" ? 0.38 : 0.28) : 0;
           writeButtMatrix(b, slot, sq);
           matDirty = true;
         } else if (b.revealWet) {
@@ -2653,7 +2704,7 @@
 
     // Update boy visual pose
     boyVis.root.position.set(boy.x, boy.y, boy.z);
-    const sqB = Math.sin(boy.bounceSquash * Math.PI) * 0.22;
+    const sqB = Math.sin(boy.bounceSquash * Math.PI) * (boy.lastLaunchClass === "giant" ? 0.34 : 0.22);
     boyVis.root.scale.set(1 + sqB * 0.6, 1 - sqB, 1 + sqB * 0.6);
     if (gameState === "dead") {
       boyVis.root.rotation.set(boy.slipSpin * 0.8, camYaw, boy.slipDirX * boy.slipSpin);
@@ -2680,7 +2731,8 @@
       const waterSh = oceanHeight(pred.px, pred.pz, simTime);
       const shH = Math.max(waterSh + 0.04, predButt ? (BUTT_PIN_Y + 1.05 * predButt.scale) : (waterSh + 0.08));
       const alt = Math.max(0, boy.y - shH);
-      const highNorm = Math.min(1, alt / 8.5);
+      const highRef = boy.lastLaunchClass === "giant" ? 16.8 : 8.5;
+      const highNorm = Math.min(1, alt / highRef);
       const outerRadius = 1.15 + highNorm * 4.4;
       const innerRadius = 0.85 + highNorm * 0.50;
 
