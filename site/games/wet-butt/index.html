@@ -141,12 +141,15 @@
     color: #0077b6; margin: 0 0 6px;
   }
   .player-grid {
-    display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0 0 6px;
+    display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 6px;
+    justify-content: center; max-height: 148px; overflow-x: hidden;
+    overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y;
   }
   .player-btn {
-    min-height: 44px; border-radius: 12px; border: 2px solid #b7d7ea;
-    background: #eef7fc; color: #12263a; font-size: 16px; font-weight: 800;
-    cursor: pointer; pointer-events: auto; padding: 8px 6px;
+    flex: 1 1 calc(33.333% - 6px); min-width: 88px; max-width: calc(50% - 3px);
+    min-height: 40px; border-radius: 12px; border: 2px solid #b7d7ea;
+    background: #eef7fc; color: #12263a; font-size: 14px; font-weight: 800;
+    cursor: pointer; pointer-events: auto; padding: 6px 6px;
   }
   .player-btn.selected {
     background: #0077b6; color: #fff; border-color: #005f91;
@@ -1640,7 +1643,7 @@
       return funnel;
     }
   })();
-  const PRESET_PLAYERS = ["Walker", "Barrett", "Michael", "George"];
+  const PRESET_PLAYERS = ["Walker", "Barrett", "Michael", "George", "Cody", "Brian", "Mark", "Zach", "Dave"];
   const DEMO_PLAYER = "Demo";
   const SCORES_LS_KEY = "wet_butt_scores_v2";
   const PLAYER_LS_KEY = "wet_butt_player_v1";
