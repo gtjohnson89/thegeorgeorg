@@ -135,31 +135,141 @@
     flex-shrink: 0;
   }
   .play-btn:active { transform: translateY(3px); box-shadow: 0 3px 0 #b82338; }
-  .player-picker { margin: 0 0 8px; pointer-events: auto; }
+  .player-picker {
+    margin: 0 0 6px; pointer-events: auto;
+    --wheel-row: 36px;
+    --wheel-pad-x: 10px;
+    --wheel-check: 20px;
+    --wheel-col-best: 44px;
+    --wheel-col-played: 82px;
+    --wheel-col-gap: 6px;
+  }
   .player-label {
-    font-size: 12px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
-    color: #0077b6; margin: 0 0 6px;
+    font-size: 20px; font-weight: 900; letter-spacing: -0.03em; text-transform: none;
+    color: #12263a; margin: 0 0 10px; line-height: 1.15;
   }
-  .player-grid {
-    display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 6px;
-    justify-content: center; max-height: 148px; overflow-x: hidden;
-    overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y;
+  .player-wheel-cols {
+    display: grid;
+    grid-template-columns: var(--wheel-check) minmax(0, 1fr) var(--wheel-col-best) var(--wheel-col-played);
+    gap: var(--wheel-col-gap);
+    padding: 0 calc(var(--wheel-pad-x) + 1.5px) 5px;
+    font-size: 9px; font-weight: 800; letter-spacing: 0.03em;
+    text-transform: uppercase; color: #8aa0b3; text-align: left;
   }
-  .player-btn {
-    flex: 1 1 calc(33.333% - 6px); min-width: 88px; max-width: calc(50% - 3px);
-    min-height: 40px; border-radius: 12px; border: 2px solid #b7d7ea;
-    background: #eef7fc; color: #12263a; font-size: 14px; font-weight: 800;
-    cursor: pointer; pointer-events: auto; padding: 6px 6px;
+  .player-wheel-cols span:first-child { min-width: 0; }
+  .player-wheel-cols span:nth-child(2) { color: #567794; }
+  .player-wheel-cols span:nth-child(3),
+  .player-wheel-cols span:nth-child(4) { text-align: right; white-space: nowrap; }
+  .player-wheel-shell {
+    position: relative;
+    height: calc(var(--wheel-row) * 5);
+    margin: 0 0 8px;
+    border-radius: 14px;
+    background: #eef7fc;
+    border: 1.5px solid #cde8f6;
+    overflow: hidden;
   }
-  .player-btn.selected {
-    background: #0077b6; color: #fff; border-color: #005f91;
+  .player-wheel-highlight {
+    position: absolute; left: 5px; right: 5px; top: 50%;
+    height: var(--wheel-row);
+    margin-top: calc(var(--wheel-row) / -2); border-radius: 10px;
+    background: rgba(0, 119, 182, 0.22);
+    border: 2.5px solid #0077b6;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.4), 0 2px 8px rgba(0, 95, 145, 0.28);
+    pointer-events: none; z-index: 1;
   }
+  .player-wheel-fade {
+    position: absolute; left: 0; right: 0; height: 20px;
+    pointer-events: none; z-index: 3;
+  }
+  .player-wheel-fade.top {
+    top: 0; background: linear-gradient(to bottom, #eef7fc 0%, rgba(238,247,252,0) 100%);
+  }
+  .player-wheel-fade.bot {
+    bottom: 0; background: linear-gradient(to top, #eef7fc 0%, rgba(238,247,252,0) 100%);
+  }
+  #playerWheel {
+    height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    overscroll-behavior: contain;
+    scroll-snap-type: y mandatory;
+    pointer-events: auto;
+    position: relative;
+    z-index: 2;
+    scrollbar-width: none;
+  }
+  #playerWheel::-webkit-scrollbar { display: none; }
+  .player-wheel-pad { height: calc(var(--wheel-row) * 2); flex-shrink: 0; pointer-events: none; }
+  .player-row {
+    height: var(--wheel-row); scroll-snap-align: center; scroll-snap-stop: always;
+    display: grid;
+    grid-template-columns: var(--wheel-check) minmax(0, 1fr) var(--wheel-col-best) var(--wheel-col-played);
+    gap: var(--wheel-col-gap);
+    align-items: center; padding: 0 var(--wheel-pad-x);
+    font-weight: 800; color: #12263a; cursor: pointer;
+    transform-origin: center center;
+    will-change: transform, opacity;
+  }
+  .player-row.is-selected { color: #0a4a73; }
+  .player-row-check {
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; font-weight: 900; color: #0077b6; line-height: 1;
+  }
+  .player-row.is-selected .player-row-check::before { content: "✓"; }
+  .player-row-name {
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    text-align: left; font-size: 14px; min-width: 0;
+  }
+  .player-row.is-selected .player-row-name { font-weight: 900; color: #0a4a73; }
+  .player-row-best, .player-row-played {
+    font-size: 10px; font-variant-numeric: tabular-nums; white-space: nowrap;
+    text-align: right; color: #8aa0b3; font-weight: 600;
+  }
+  .player-row.is-selected .player-row-best,
+  .player-row.is-selected .player-row-played { color: #7a93a8; }
+  .playing-as {
+    margin: 8px 2px 10px; font-size: 16px; font-weight: 800;
+    color: #0077b6; letter-spacing: -0.02em; line-height: 1.2;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .player-other-row { display: flex; gap: 6px; align-items: stretch; }
   #playerOther {
-    width: 100%; min-height: 44px; border-radius: 12px; border: 2px solid #b7d7ea;
+    flex: 1; width: auto; min-width: 0; min-height: 44px; border-radius: 12px; border: 2px solid #b7d7ea;
     background: #fff; color: #12263a; font-size: 16px; font-weight: 700;
     padding: 10px 12px; outline: none; -webkit-appearance: none; appearance: none;
   }
   #playerOther:focus { border-color: #0077b6; }
+  #playerAddBtn {
+    flex: 0 0 auto; min-width: 64px; min-height: 44px; border-radius: 12px;
+    border: 2px solid #005f91; background: #0077b6; color: #fff;
+    font-size: 14px; font-weight: 800; cursor: pointer; padding: 0 14px;
+    box-shadow: 0 3px 0 #00507a;
+  }
+  #playerAddBtn:active { transform: translateY(2px); box-shadow: 0 1px 0 #00507a; }
+  #playerOtherMsg {
+    min-height: 16px; margin: 4px 2px 0; font-size: 11px; font-weight: 700;
+    color: #e63950; text-align: left; line-height: 1.25;
+  }
+  #playerOtherMsg:empty { margin: 0; min-height: 0; }
+  #titleOverlay { overflow: hidden; }
+  #titleOverlay .card { width: min(360px, 94vw); padding: 16px 16px 14px; }
+  @media (max-width: 480px) and (min-height: 760px) {
+    .player-picker { --wheel-row: 40px; --wheel-pad-x: 10px; }
+    .player-label { font-size: 22px; margin-bottom: 12px; }
+  }
+  @media (max-height: 740px) {
+    .card { padding: 10px 12px 10px; }
+    .game-title { font-size: 28px; }
+    #titleOverlay .card { padding: 10px 14px 10px; width: min(360px, 94vw); }
+    #titleOverlay .game-title { margin-bottom: 6px; }
+    .player-picker { --wheel-row: 32px; --wheel-pad-x: 8px; --wheel-col-played: 78px; }
+    .player-label { font-size: 17px; margin-bottom: 6px; }
+    .playing-as { margin: 6px 2px 8px; font-size: 15px; }
+    .play-btn { padding: 12px 16px; font-size: 17px; }
+  }
   .scoreboard {
     text-align: left; margin: 0 0 10px; background: #eef7fc; border: 1.5px solid #cde8f6;
     border-radius: 12px; padding: 6px 8px; max-height: 92px; overflow-y: auto;
@@ -214,11 +324,23 @@
   <div class="card">
     <h1 class="game-title">WET BUTT</h1>
     <div class="player-picker" id="playerPicker">
-      <div class="player-label">Who's playing?</div>
-      <div class="player-grid" id="playerGrid"></div>
-      <input id="playerOther" type="text" maxlength="20" inputmode="text" autocomplete="nickname" autocorrect="off" autocapitalize="words" spellcheck="false" placeholder="Other name…" enterkeyhint="done">
+      <div class="player-label">Pick your player</div>
+      <div class="player-wheel-cols" id="playerWheelCols">
+        <span aria-hidden="true"></span><span>Name</span><span>Best</span><span>Last played</span>
+      </div>
+      <div class="player-wheel-shell">
+        <div class="player-wheel-highlight" id="playerWheelHighlight"></div>
+        <div id="playerWheel"></div>
+        <div class="player-wheel-fade top"></div>
+        <div class="player-wheel-fade bot"></div>
+      </div>
+      <div class="player-other-row">
+        <input id="playerOther" type="text" maxlength="20" inputmode="text" autocomplete="nickname" autocorrect="off" autocapitalize="words" spellcheck="false" placeholder="New player…" enterkeyhint="done">
+        <button class="player-add-btn" id="playerAddBtn" type="button">Add</button>
+      </div>
+      <div id="playerOtherMsg"></div>
     </div>
-    <div class="scoreboard" id="titleBoard"></div>
+    <div class="playing-as" id="playingAsLine" aria-live="polite">Playing as: Walker</div>
     <button class="play-btn" id="startBtn" type="button">TAP TO BOUNCE</button>
   </div>
 </div>
@@ -714,8 +836,10 @@
       return pos.length / 3 - 1;
     };
     // cleft > 0 darkens toward x = 0 so the crease between the cheeks reads from afar
-    const addBlob = (cx, cy, cz, rx, ry, rz, hex, cleft) => {
-      const g = new THREE.SphereGeometry(1, 18, 11);
+    // shore > 0 fades the foot of the hill into damp sand by that height, so it meets the sea as land
+    const SAND = new THREE.Color(0xf0d79c), DAMP = new THREE.Color(0xa98f62), foot = new THREE.Color();
+    const addBlob = (cx, cy, cz, rx, ry, rz, hex, cleft, shore) => {
+      const g = shore ? new THREE.SphereGeometry(1, 32, 24, 0, Math.PI * 2, 0, Math.PI * 0.5) : new THREE.SphereGeometry(1, 18, 11);
       const gp = g.attributes.position, base = pos.length / 3;
       for (let i = 0; i < gp.count; i++) {
         const ux = gp.getX(i), uy = gp.getY(i), uz = gp.getZ(i);
@@ -723,7 +847,16 @@
         let shade = 0.66 + 0.38 * Math.max(0, n.dot(SUN));
         const x = cx + ux * rx;
         if (cleft) shade *= 0.5 + 0.5 * Math.min(1, Math.abs(x) / cleft);
-        addVert(x, cy + uy * ry, cz + uz * rz, hex, shade);
+        const y = cy + uy * ry;
+        let tone = hex;
+        if (shore) {
+          const wob = 0.22 * Math.sin(ux * 9 + cx) + 0.14 * Math.sin(ux * 17 + uz * 5);
+          const k = THREE.MathUtils.smoothstep(y + wob, 0.45 * shore, shore);
+          foot.copy(DAMP).lerp(SAND, THREE.MathUtils.smoothstep(y, 0.15, 0.55)).lerp(c.set(hex), k);
+          tone = foot;
+          shade += (1 - shade) * 0.6 * (1 - k);
+        }
+        addVert(x, y, cz + uz * rz, tone, shade);
       }
       for (let i = 0; i < g.index.count; i++) idx.push(base + g.index.getX(i));
       g.dispose();
@@ -770,12 +903,14 @@
     // deg: bearing off straight ahead. L / R: cheek radii. palms: [x, height, lean, spin]
     // Spaced 9-10 degrees apart so a portrait phone (about +/-17 degrees wide) always holds at least 3.
     // Kept on or near the far ocean edge and small enough to clear the HUD.
+    // They stand just inside the far edge of the ocean mesh, so the real, moving sea laps their feet.
+    // L / R are now the radii of big mostly drowned cheeks: only the crowns (about 40%) show.
     const ISLANDS = [
-      { deg: -19, r: 134, turn: 0.10, skin: 0xd98f66, L: 3.5, R: 3.1, tall: 0.96, haze: 0.24, palms: [[-2.7, 2.7, -1.1, 0.2], [2.8, 2.3, 0.9, 0.9]] },
-      { deg: -9.5, r: 145, turn: -0.12, skin: 0xfbd0b0, L: 2.3, R: 2.6, tall: 0.90, haze: 0.32, palms: [[2.1, 2.6, 0.8, 0.5]] },
-      { deg: 0, r: 137, turn: 0.08, skin: 0xeba87e, L: 3.2, R: 3.4, tall: 0.86, haze: 0.24, palms: [[-3.3, 2.7, -1.0, 0.1], [-1.6, 3.3, 0.4, 0.7], [3.3, 2.8, 1.0, 0.4]] },
-      { deg: 9, r: 141, turn: -0.10, skin: 0xf6bd96, L: 2.9, R: 2.2, tall: 1.06, haze: 0.30, palms: [[-2.4, 2.6, -0.9, 0.6], [1.8, 3.0, 0.7, 0.0]] },
-      { deg: 19, r: 135, turn: 0.06, skin: 0xc98058, L: 2.7, R: 3.3, tall: 0.92, haze: 0.28, palms: [[2.8, 3.6, 1.2, 0.3]] }
+      { deg: -19, r: 137, turn: 0.10, skin: 0xd98f66, L: 6.6, R: 5.8, tall: 1.00, haze: 0.24, palms: [[-6.0, 3.6, -1.2, 0.2], [5.2, 3.1, 1.0, 0.9]] },
+      { deg: -9.5, r: 134, turn: -0.12, skin: 0xf3bd98, L: 5.0, R: 5.8, tall: 1.00, haze: 0.32, palms: [[-4.6, 2.9, -0.8, 0.9], [4.4, 3.6, 1.0, 0.5]] },
+      { deg: 0, r: 131, turn: 0.08, skin: 0xe09a70, L: 6.4, R: 6.8, tall: 1.00, haze: 0.24, palms: [[-6.6, 3.4, -1.1, 0.1], [-3.2, 4.0, 0.5, 0.7], [6.2, 3.6, 1.2, 0.4]] },
+      { deg: 9.5, r: 133, turn: -0.10, skin: 0xefb189, L: 6.0, R: 4.8, tall: 1.04, haze: 0.30, palms: [[-5.2, 3.4, -1.0, 0.6], [3.6, 3.8, 0.8, 0.0]] },
+      { deg: 19, r: 138, turn: 0.06, skin: 0xc98058, L: 5.4, R: 6.6, tall: 1.00, haze: 0.28, palms: [[5.8, 4.2, 1.3, 0.3], [-4.4, 3.2, -0.9, 0.8]] }
     ];
     const yAxis = new THREE.Vector3(0, 1, 0);
     ISLANDS.forEach((o, i) => {
@@ -784,16 +919,15 @@
       place.setPosition(Math.sin(a) * o.r, 0, -Math.cos(a) * o.r);
       haze = o.haze;
       const W = o.L + o.R;
-      addDisc(W * 1.16, W * 0.6, 0.12, 0xffffff, i * 1.7);        // foam line
-      addBlob(0, 0, 0, W * 1.06, 0.85, W * 0.54, 0xf3dca4, 0);     // sandy beach
+      addBlob(0, -0.35, 0.6, W * 0.86, 0.85, W * 0.40, 0xf0d79c, 0, 0.01); // low sandy shore
       for (const s of [-1, 1]) {
         const r = s < 0 ? o.L : o.R;
-        const cx = s * r * 0.86, ry = r * o.tall, cy = r * 0.62;
-        addBlob(cx, cy, 0, r, ry, r, o.skin, r * 0.55);
+        const cx = s * r * 0.64, ry = r * o.tall, cy = -r * 0.50, rz = r * 0.72;
+        addBlob(cx, cy, 0, r, ry, rz, o.skin, r * 0.34, 1.25);
         for (const p of o.palms) {
           if (p[0] * s <= 0) continue;
           const u = (p[0] - cx) / r;
-          addPalm(p[0], cy + ry * Math.sqrt(1 - u * u) - 0.25, 0, p[1], p[2], p[3]);
+          addPalm(p[0], Math.max(0.1, cy + ry * Math.sqrt(1 - u * u) - 0.25), 0.4, p[1], p[2], p[3]);
         }
       }
     });
@@ -808,359 +942,265 @@
   scene.add(buttIslands);
 
   // =========================================================================
-  // 5. OCEAN MESH — sporadic organic peaks (GPU displacement, shared with JS)
+  // 5. OCEAN MESH — one living sea (a single height field, drawn on the GPU, sampled in JS)
   // =========================================================================
+  // The whole ocean is ONE moving height field, out to the horizon. Nothing is spawned and
+  // nothing knows where the boy is: peaks rise, lean, drift, merge and split because a
+  // handful of short waves, running in every direction through warped space, pile up there.
+  // The GLSL (drawn) and the JS (collision) are both generated from this one table.
   const BUTT_PIN_Y = 0.0;
   const BUTT_TOP_K = 0.92;
   const OCEAN_SIZE = 200;
   const OCEAN_SEGS = 256;
-  const MAX_WASH_PATCHES = 13;
+  const OCEAN_STEP = OCEAN_SIZE / OCEAN_SEGS;
   const PEAK_TOP_EPS = 0.10;
 
-  const peakAVecs = [];
-  const peakBVecs = [];
-  const peakCVecs = [];
-  for (let i = 0; i < MAX_WASH_PATCHES; i++) {
-    peakAVecs.push(new THREE.Vector4());
-    peakBVecs.push(new THREE.Vector4());
-    peakCVecs.push(new THREE.Vector4());
-  }
+  // [kx, kz, speed, phase, size]. Directions are spread all round the compass so no two
+  // waves team up into long parallel rows.
+  const SEA_WAVES = [
+    [ 0.060,  0.110,  0.23, 0.7, 0.26],
+    [ 0.255, -0.105,  0.44, 2.6, 0.46],
+    [-0.120, -0.265,  0.47, 5.0, 0.42],
+    [ 0.406,  0.109,  0.62, 0.0, 0.46],
+    [ 0.082,  0.463, -0.55, 1.3, 0.42],
+    [-0.291,  0.284,  0.70, 4.1, 0.50],
+    [ 0.398,  0.384, -0.68, 5.4, 0.42],
+    [-0.640,  0.150, -0.84, 3.3, 0.34],
+    [-0.300,  0.720,  0.95, 1.9, 0.26],
+    [ 0.830, -0.560,  1.30, 0.4, 0.20],
+    [ 0.560,  1.050, -1.55, 2.9, 0.15]
+  ];
+  const SEA = {
+    speed: 0.9,     // overall pace
+    warp: 2.0,      // how far space is bent (breaks up symmetry)
+    lean: 0.62,     // each wave is pushed by the ones before it: lopsided, steeper on one side
+    lo: -0.75,       // how high the sea must pile up before a peak forms (higher = fewer peaks)
+    gain: 1.42,     // peak height
+    foot: 2.0,     // softness of a peak's foot
+    cap: 9,       // soft ceiling
+    rest: -0.34,    // lowest water level (butts always sit IN the water)
+    heave: 0.34,    // everyday swell between peaks
+    build: 1.45,      // the whole sea slowly gets fuller of peaks as a run goes on, up to this much
+    buildFrom: 8,    // seconds in when that starts
+    buildTime: 18,   // seconds it takes
+    calmCut: 0.66   // how much a fully calmed sea shrinks its peaks
+  };
+  // x offset, z offset, time offset, calm (0 lively .. 1 calm). Same everywhere on the ocean.
+  const seaState = new THREE.Vector4(0, 0, 0, 0);
   const washSharedUniforms = {
     uWTime: { value: 0 },
-    uPeakA: { value: peakAVecs },
-    uPeakB: { value: peakBVecs },
-    uPeakC: { value: peakCVecs }
+    uSea: { value: seaState },
+    uSwell: { value: 0 }
   };
 
-  // C1 rounded dome (no plateau) + wobbly outline. Same ops / constants in JS peakEnv().
+  const glf = (v) => { const s = String(+v.toFixed(6)); return /[.e]/.test(s) ? s : s + ".0"; };
+  // vec3(height, d/dx, d/dz) of the sea at world x, z
   const WASH_GLSL = [
     "uniform float uWTime;",
-    "uniform vec4 uPeakA[" + MAX_WASH_PATCHES + "];",
-    "uniform vec4 uPeakB[" + MAX_WASH_PATCHES + "];",
-    "uniform vec4 uPeakC[" + MAX_WASH_PATCHES + "];",
-    "float wbPeakEnv(float dx, float dz, vec4 b, vec4 c) {",
-    "  float rx = dx * c.y + dz * c.z;",
-    "  float rz = -dx * c.z + dz * c.y;",
-    "  float seed = b.w;",
-    "  float warp = c.x;",
-    "  float w1 = sin(rx * 0.52 + rz * 0.38 + seed);",
-    "  float w2 = sin(rx * 0.31 - rz * 0.44 + seed * 1.73);",
-    "  float w3 = sin(-rx * 0.41 + rz * 0.48 + seed * 0.91);",
-    "  float w4 = sin(rx * 0.36 + rz * 0.24 + seed * 2.27);",
-    "  float px = rx + warp * (0.48 * w1 + 0.28 * w2);",
-    "  float pz = rz + warp * (0.44 * w3 + 0.26 * w4);",
-    "  float u = px * b.y;",
-    "  float v = pz * b.z;",
-    "  float rr = u * u + v * v;",
-    "  if (rr >= 1.12) return 0.0;",
-    "  float wob = 1.0;",
-    "  if (rr > 1e-8) {",
-    "    float ang = atan(v, u);",
-    "    wob += 0.26 * sin(ang * 2.0 + seed) + 0.16 * sin(ang * 3.0 + seed * 1.37) + 0.09 * sin(ang * 5.0 + seed * 0.61);",
-    "  }",
-    "  float r2 = rr / (wob * wob);",
-    "  if (r2 >= 1.0) return 0.0;",
-    "  float rn = sqrt(r2);",
-    "  float rn2 = rn * rn;",
-    "  float s = 1.0 - rn2;",
-    "  float fall = s * s * (1.0 + 2.18 * rn2);",
-    "  float tilt = 1.0 + 0.09 * u * cos(seed) + 0.07 * v * sin(seed * 1.41);",
-    "  float o2x = 0.38 * cos(seed * 1.07);",
-    "  float o2z = 0.34 * sin(seed * 0.83);",
-    "  float o3x = 0.32 * cos(seed + 2.15);",
-    "  float o3z = 0.36 * sin(seed + 1.38);",
-    "  float d2 = (u - o2x) * (u - o2x) + (v - o2z) * (v - o2z);",
-    "  float d3 = (u - o3x) * (u - o3x) + (v - o3z) * (v - o3z);",
-    "  float l2 = max(1.0 - d2 * 2.55, 0.0);",
-    "  float l3 = max(1.0 - d3 * 2.75, 0.0);",
-    "  float lumps = 0.11 * l2 * l2 + 0.08 * l3 * l3;",
-    "  float hgt = 0.90 + 0.12 * sin(seed * 0.77);",
-    "  float h = fall * tilt * hgt + fall * lumps;",
-    "  return max(h, 0.0);",
+    "uniform vec4 uSea;",
+    "uniform float uSwell;",
+    "vec3 wbSea(float x, float z) {",
+    "  float t = (uWTime + uSea.z) * " + glf(SEA.speed) + ";",
+    "  x += uSea.x; z += uSea.y;",
+    "  float a = 0.21 * z + 0.33 * t;",
+    "  float b = 0.19 * x - 0.29 * t;",
+    "  vec2 P = vec2(x + " + glf(SEA.warp) + " * sin(a), z + " + glf(SEA.warp) + " * sin(b));",
+    "  float dXz = " + glf(SEA.warp * 0.21) + " * cos(a);",
+    "  float dZx = " + glf(SEA.warp * 0.19) + " * cos(b);",
+    "  float n = 0.0; vec2 g = vec2(0.0); float p;"
+  ].concat(SEA_WAVES.map((w) =>
+    "  p = dot(P, vec2(" + glf(w[0]) + ", " + glf(w[1]) + ")) + " + glf(w[2]) + " * t + " + glf(w[3]) + " + " + glf(SEA.lean) + " * n;" +
+    " g += " + glf(w[4]) + " * cos(p) * (vec2(" + glf(w[0]) + ", " + glf(w[1]) + ") + " + glf(SEA.lean) + " * g);" +
+    " n += " + glf(w[4]) + " * sin(p);"
+  ), [
+    "  float s = max(n + uSwell - " + glf(SEA.lo) + ", 0.0);",
+    "  float sf = s + " + glf(SEA.foot) + ";",
+    "  float v = " + glf(SEA.gain) + " * s * s / sf;",
+    "  float dv = " + glf(SEA.gain) + " * s * (s + " + glf(2 * SEA.foot) + ") / (sf * sf);",
+    "  float c = " + glf(SEA.cap) + " / (v + " + glf(SEA.cap) + ");",
+    "  float k = 1.0 - " + glf(SEA.calmCut) + " * uSea.w;",
+    "  float q = sqrt(n * n + 0.8);",
+    "  float dh = " + glf(SEA.heave * 0.5) + " * (1.0 + n / q) + k * dv * c * c;",
+    "  return vec3(" + glf(SEA.rest) + " + " + glf(SEA.heave * 0.5) + " * (n + q) + k * v * c,",
+    "    dh * (g.x + g.y * dZx), dh * (g.x * dXz + g.y));",
+    "}"
+  ]).join("\n");
+
+  // Same field in JS. Keep in step with wbSea() above.
+  function seaHeight(x, z, simT) {
+    const t = (simT + seaState.z) * SEA.speed;
+    x += seaState.x; z += seaState.y;
+    const X = x + SEA.warp * Math.sin(0.21 * z + 0.33 * t);
+    const Z = z + SEA.warp * Math.sin(0.19 * x - 0.29 * t);
+    let n = 0;
+    for (let i = 0; i < SEA_WAVES.length; i++) {
+      const w = SEA_WAVES[i];
+      n += w[4] * Math.sin(X * w[0] + Z * w[1] + w[2] * t + w[3] + SEA.lean * n);
+    }
+    let h = SEA.rest + SEA.heave * 0.5 * (n + Math.sqrt(n * n + 0.8));
+    const s = n + washSharedUniforms.uSwell.value - SEA.lo;
+    if (s > 0) {
+      const v = SEA.gain * s * s / (s + SEA.foot);
+      h += (1 - SEA.calmCut * seaState.w) * v * SEA.cap / (v + SEA.cap);
+    }
+    return h;
+  }
+
+  // Height of the water as DRAWN: flat triangles between mesh vertices. The mesh only ever
+  // moves in whole steps, so its vertices always sit on the same world grid.
+  function oceanHeight(x, z, t) {
+    const gx = x / OCEAN_STEP, gz = z / OCEAN_STEP;
+    const i = Math.floor(gx), j = Math.floor(gz);
+    const u = gx - i, v = gz - j;
+    const x0 = i * OCEAN_STEP, z0 = j * OCEAN_STEP;
+    const hb = seaHeight(x0, z0 + OCEAN_STEP, t);
+    const hd = seaHeight(x0 + OCEAN_STEP, z0, t);
+    if (u + v <= 1) {
+      const ha = seaHeight(x0, z0, t);
+      return ha + (hd - ha) * u + (hb - ha) * v;
+    }
+    const hc = seaHeight(x0 + OCEAN_STEP, z0 + OCEAN_STEP, t);
+    return hc + (hb - hc) * (1 - u) + (hd - hc) * (1 - v);
+  }
+
+  // Soft blotchy noise for the foam (0..1). Looks only: foam never touches the water height.
+  const FOAM_GLSL = [
+    "float wbHash(vec2 p) {",
+    "  vec3 q = fract(vec3(p.xyx) * 0.1031);",
+    "  q += dot(q, q.yzx + 33.33);",
+    "  return fract((q.x + q.y) * q.z);",
     "}",
-    "float wbPeakH(float x, float z) {",
-    "  float h = 0.0;",
-    "  for (int i = 0; i < " + MAX_WASH_PATCHES + "; i++) {",
-    "    vec4 a = uPeakA[i];",
-    "    if (a.w > 0.001) {",
-    "      float dx = x - a.x;",
-    "      float dz = z - a.y;",
-    "      if (dx * dx + dz * dz <= a.z) {",
-    "        vec4 b = uPeakB[i];",
-    "        h = max(h, b.x * a.w * wbPeakEnv(dx, dz, b, uPeakC[i]));",
-    "      }",
-    "    }",
-    "  }",
-    "  return h;",
-    "}",
-    "float wbBaseH(float x, float z, float t) {",
-    "  float w1 = sin(x * 0.14 + z * 0.21 + t * 2.2) * 0.12;",
-    "  float w2 = sin(-x * 0.18 + z * 0.15 + t * 1.75 + 1.2) * 0.08;",
-    "  float w3 = sin(x * 0.09 - z * 0.29 + t * 2.65 + 2.5) * 0.05;",
-    "  float chop = sin(x * 0.52 + z * 0.44 + t * 3.05) * 0.04;",
-    "  return -0.22 + w1 + w2 + w3 + chop;",
-    "}",
-    "float wbSurfH(float x, float z, float t) {",
-    "  return wbBaseH(x, z, t) + wbPeakH(x, z);",
-    "}",
-    "void wbBaseGrad(float x, float z, float t, out float dx, out float dz) {",
-    "  float a1 = x * 0.14 + z * 0.21 + t * 2.2;",
-    "  float a2 = -x * 0.18 + z * 0.15 + t * 1.75 + 1.2;",
-    "  float a3 = x * 0.09 - z * 0.29 + t * 2.65 + 2.5;",
-    "  float a4 = x * 0.52 + z * 0.44 + t * 3.05;",
-    "  dx = 0.0168 * cos(a1) - 0.0144 * cos(a2) + 0.0045 * cos(a3) + 0.0208 * cos(a4);",
-    "  dz = 0.0252 * cos(a1) + 0.0120 * cos(a2) - 0.0145 * cos(a3) + 0.0176 * cos(a4);",
+    "float wbBlot(vec2 p) {",
+    "  vec2 i = floor(p), f = p - i;",
+    "  f = f * f * (3.0 - 2.0 * f);",
+    "  return mix(mix(wbHash(i), wbHash(i + vec2(1.0, 0.0)), f.x),",
+    "    mix(wbHash(i + vec2(0.0, 1.0)), wbHash(i + vec2(1.0, 1.0)), f.x), f.y);",
     "}"
   ].join("\n");
 
-  function injectWaveUniforms(shader) {
-    shader.uniforms.uWTime = washSharedUniforms.uWTime;
-    shader.uniforms.uPeakA = washSharedUniforms.uPeakA;
-    shader.uniforms.uPeakB = washSharedUniforms.uPeakB;
-    shader.uniforms.uPeakC = washSharedUniforms.uPeakC;
-    shader.vertexShader = shader.vertexShader.replace(
-      "#include <common>",
-      "#include <common>\nvarying float vOceanA;\nvarying float vFace;\nvarying float vCrest;\n" + WASH_GLSL
-    );
-  }
-
   const oceanGeo = new THREE.PlaneGeometry(OCEAN_SIZE, OCEAN_SIZE, OCEAN_SEGS, OCEAN_SEGS);
   oceanGeo.rotateX(-Math.PI / 2);
-  oceanGeo.computeVertexNormals();
-  oceanGeo.setAttribute(
-    "color",
-    new THREE.BufferAttribute(new Float32Array(oceanGeo.attributes.position.count * 3), 3)
-  );
   const oceanMat = new THREE.MeshPhongMaterial({
-    vertexColors: true,
+    color: 0xffffff,
     transparent: true,
     opacity: 1,
     depthWrite: true,
-    shininess: 34,
-    specular: new THREE.Color(0x246888),
+    shininess: 24,
+    specular: new THREE.Color(0x05090b), // almost none: a sun glint here reads as a glowing streak
     flatShading: false
   });
-  oceanMat.customProgramCacheKey = function () { return "wb-ocean-peaks8"; };
+  oceanMat.customProgramCacheKey = function () { return "wb-living-sea2-foam"; };
   oceanMat.onBeforeCompile = function (shader) {
-    injectWaveUniforms(shader);
+    shader.uniforms.uWTime = washSharedUniforms.uWTime;
+    shader.uniforms.uSea = washSharedUniforms.uSea;
+    shader.uniforms.uSwell = washSharedUniforms.uSwell;
     shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec4 vSea;\n" + WASH_GLSL)
       .replace(
         "#include <beginnormal_vertex>",
         [
-          "vec4 wPosN = modelMatrix * vec4( position, 1.0 );",
-          "float wxN = wPosN.x;",
-          "float wzN = wPosN.z;",
-          "float eN = 0.34;",
-          "float dhdx, dhdz;",
-          "wbBaseGrad(wxN, wzN, uWTime, dhdx, dhdz);",
-          "dhdx += (wbPeakH(wxN + eN, wzN) - wbPeakH(wxN - eN, wzN)) / (2.0 * eN);",
-          "dhdz += (wbPeakH(wxN, wzN + eN) - wbPeakH(wxN, wzN - eN)) / (2.0 * eN);",
-          "vec3 objectNormal = normalize(vec3(-dhdx, 1.0, -dhdz));",
-          "#ifdef USE_TANGENT",
-          "vec3 objectTangent = vec3( tangent.xyz );",
-          "#endif"
+          "vec4 wPos = modelMatrix * vec4( position, 1.0 );",
+          "vec3 sea = wbSea(wPos.x, wPos.z);",
+          "vec3 objectNormal = normalize(vec3(-sea.y, 1.0, -sea.z));"
         ].join("\n")
       )
       .replace(
         "#include <begin_vertex>",
         [
-          "vec3 transformed = vec3( position );",
-          "vec4 wPos = modelMatrix * vec4( position, 1.0 );",
-          "float wx = wPos.x;",
-          "float wz = wPos.z;",
-          "float peak = wbPeakH(wx, wz);",
-          "float h = wbBaseH(wx, wz, uWTime) + peak;",
-          "transformed.y = h;",
-          "float k = clamp((h + 0.35) / 2.05, 0.0, 1.0);",
-          "vec3 L = normalize(vec3(16.0, 44.0, 28.0));",
-          "vec3 nW = normalize(vec3(-dhdx, 1.0, -dhdz));",
-          "float ndl = clamp(dot(nW, L), 0.0, 1.0);",
-          "float slope = length(vec2(dhdx, dhdz));",
-          "vFace = mix(0.66, 1.30, ndl);",
-          "vCrest = smoothstep(0.55, 1.75, peak) * (1.0 - smoothstep(0.14, 0.48, slope));",
-          "vColor.rgb = mix(vec3(0.016, 0.24, 0.50), vec3(0.045, 0.38, 0.62), k);",
-          "vOceanA = mix(0.84, 0.90, smoothstep(0.08, 1.55, peak));"
-        ].join("\n")
-      )
-      .replace("#include <color_vertex>", "");
-    shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying float vOceanA;\nvarying float vFace;\nvarying float vCrest;")
-      .replace(
-        "vec4 diffuseColor = vec4( diffuse, opacity );",
-        "vec4 diffuseColor = vec4( diffuse, opacity * vOceanA );"
-      )
-      .replace(
-        "#include <output_fragment>",
-        [
-          "outgoingLight *= vFace;",
-          "outgoingLight += vec3(0.05, 0.11, 0.15) * vCrest;",
-          "#include <output_fragment>"
+          "vec3 transformed = vec3( position.x, sea.x, position.z );",
+          "vSea = vec4(wPos.x + uSea.x, sea.x, wPos.z + uSea.y, length(sea.yz));"
         ].join("\n")
       );
-    oceanMat.userData.shader = shader;
+    // This three.js build renames <output_fragment> to <opaque_fragment>; hooking the old
+    // name silently does nothing, so hook the real one.
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying vec4 vSea;\nuniform float uWTime;\n" + FOAM_GLSL)
+      .replace(
+        "#include <color_fragment>",
+        [
+          "float lift = clamp((vSea.y + 0.35) / 2.5, 0.0, 1.0); lift = lift * (1.5 - 0.5 * lift);",
+          "diffuseColor.rgb = mix(vec3(0.008, 0.150, 0.36), vec3(0.030, 0.40, 0.58), lift);",
+          "diffuseColor.a = mix(0.83, 0.90, smoothstep(0.1, 1.4, vSea.y));"
+        ].join("\n")
+      )
+      .replace(
+        "#include <normal_fragment_maps>",
+        [
+          "#include <normal_fragment_maps>",
+          // small moving ripples, shading only, faded out with distance so they never shimmer
+          "float rf = 1.0 / (1.0 + 0.0022 * dot(vViewPosition, vViewPosition));",
+          "vec2 rp = vSea.xz + 0.5 * sin(vSea.zx * 0.9 + uWTime * vec2(0.8, -0.7));",
+          "float r1 = cos(dot(rp, vec2(2.3, 1.1)) + uWTime * 2.3);",
+          "float r2 = cos(dot(rp, vec2(-1.5, 2.6)) - uWTime * 2.0 + 0.7 * r1);",
+          "float r3 = cos(dot(rp, vec2(3.9, -2.7)) + uWTime * 3.1 + r2);",
+          "vec2 rg = 0.075 * rf * (r1 * vec2(0.9, 0.43) + r2 * vec2(-0.5, 0.87) + r3 * vec2(0.7, -0.5));",
+          "normal = normalize(normal + (viewMatrix * vec4(-rg.x, 0.0, -rg.y, 0.0)).xyz);"
+        ].join("\n")
+      )
+      .replace(
+        "#include <opaque_fragment>",
+        [
+          "vec3 wN = normalize((vec4(normal, 0.0) * viewMatrix).xyz);",
+          "float ndl = clamp(dot(wN, vec3(0.293, 0.806, 0.513)), 0.0, 1.0);",
+          "outgoingLight *= mix(0.55, 1.22, ndl * ndl);",
+          // brighter, greener water on the crowns; sky glancing off the far slopes
+          "outgoingLight += vec3(0.02, 0.10, 0.11) * smoothstep(0.7, 2.4, vSea.y) * (1.0 - smoothstep(0.2, 0.9, vSea.w));",
+          "float fres = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 4.0);",
+          "outgoingLight = mix(outgoingLight, vec3(0.42, 0.74, 0.90), 0.38 * fres);",
+          // faint broken white caps, only near the top of the higher peaks
+          "float capH = smoothstep(1.10, 2.5, vSea.y);",
+          "if (capH > 0.0) {",
+          "  vec2 fp = mat2(0.80, 0.60, -0.60, 0.80) * vSea.xz + vec2(0.22, -0.17) * uWTime;",
+          "  float big = wbBlot(fp * 0.75);",
+          "  float fine = 0.62 * wbBlot(fp * 2.3 + 1.7 * big) + 0.38 * wbBlot(fp.yx * 5.1 - 0.3 * uWTime);",
+          "  float foam = smoothstep(0.0, 0.34, 0.55 * big + 0.55 * fine + 0.22 * capH - 0.74);",
+          "  outgoingLight = mix(outgoingLight, vec3(0.80, 0.93, 0.97), 0.36 * foam * smoothstep(0.0, 0.45, capH));",
+          "}",
+          "#include <opaque_fragment>"
+        ].join("\n")
+      );
   };
   const oceanMesh = new THREE.Mesh(oceanGeo, oceanMat);
+  oceanMesh.frustumCulled = false;
   oceanMesh.renderOrder = 2;
   scene.add(oceanMesh);
 
-  const washPatches = [];
-  for (let i = 0; i < MAX_WASH_PATCHES; i++) {
-    washPatches.push({
-      active: false,
-      cx: 0, cz: 0,
-      amp: 2.28,
-      invRx: 0.30, invRz: 0.33,
-      seed: 0,
-      warp: 1.0,
-      cAng: 1, sAng: 0,
-      boundR: 4.2, boundR2: 18,
-      age: 0,
-      riseDur: 0.4,
-      holdDur: 0.62,
-      fallDur: 0.8,
-      lifeDur: 1.75,
-      _phase: 0,
-      hitSet: new Set()
-    });
+  // How far the water stands over this butt's "wet" line. >= 0 means covered (deadly).
+  function waterOver(b, t) {
+    return oceanHeight(b.x, b.z, t) - (BUTT_PIN_Y + BUTT_TOP_K * b.scale - PEAK_TOP_EPS);
   }
 
-  function peakPhase(p) {
-    if (!p.active) return 0;
-    let env;
-    if (p.age < p.riseDur) {
-      const u = Math.max(0, Math.min(1, p.age / Math.max(0.05, p.riseDur)));
-      env = u * u * (3 - 2 * u);
-    } else if (p.age < p.riseDur + p.holdDur) {
-      env = 1;
-    } else {
-      const u = Math.max(0, Math.min(1, (p.lifeDur - p.age) / Math.max(0.05, p.fallDur)));
-      env = u * u * (3 - 2 * u);
-    }
-    if (p.age >= p.riseDur && p.age < p.riseDur + p.holdDur) {
-      env *= 1 + 0.07 * Math.sin(simTime * 6.4 + p.seed);
-    }
-    return env;
+  function buttAt(x, z) {
+    return activeButts.get(Math.round(x / CELL_X) + "," + Math.round(z / CELL_Z)) || null;
   }
 
-  function peakEnv(dx, dz, invRx, invRz, seed, warp, cAng, sAng) {
-    const rx = dx * cAng + dz * sAng;
-    const rz = -dx * sAng + dz * cAng;
-    const w1 = Math.sin(rx * 0.52 + rz * 0.38 + seed);
-    const w2 = Math.sin(rx * 0.31 - rz * 0.44 + seed * 1.73);
-    const w3 = Math.sin(-rx * 0.41 + rz * 0.48 + seed * 0.91);
-    const w4 = Math.sin(rx * 0.36 + rz * 0.24 + seed * 2.27);
-    const px = rx + warp * (0.48 * w1 + 0.28 * w2);
-    const pz = rz + warp * (0.44 * w3 + 0.26 * w4);
-    const u = px * invRx;
-    const v = pz * invRz;
-    const rr = u * u + v * v;
-    if (rr >= 1.12) return 0;
-    let wob = 1;
-    if (rr > 1e-8) {
-      const ang = Math.atan2(v, u);
-      wob += 0.26 * Math.sin(ang * 2 + seed) + 0.16 * Math.sin(ang * 3 + seed * 1.37) + 0.09 * Math.sin(ang * 5 + seed * 0.61);
-    }
-    const r2 = rr / (wob * wob);
-    if (r2 >= 1) return 0;
-    const rn = Math.sqrt(r2);
-    const rn2 = rn * rn;
-    const s = 1 - rn2;
-    const fall = s * s * (1 + 2.18 * rn2);
-    const tilt = 1 + 0.09 * u * Math.cos(seed) + 0.07 * v * Math.sin(seed * 1.41);
-    const o2x = 0.38 * Math.cos(seed * 1.07);
-    const o2z = 0.34 * Math.sin(seed * 0.83);
-    const o3x = 0.32 * Math.cos(seed + 2.15);
-    const o3z = 0.36 * Math.sin(seed + 1.38);
-    const d2 = (u - o2x) * (u - o2x) + (v - o2z) * (v - o2z);
-    const d3 = (u - o3x) * (u - o3x) + (v - o3z) * (v - o3z);
-    let l2 = 1 - d2 * 2.55; if (l2 < 0) l2 = 0;
-    let l3 = 1 - d3 * 2.75; if (l3 < 0) l3 = 0;
-    const lumps = 0.11 * l2 * l2 + 0.08 * l3 * l3;
-    const hgt = 0.90 + 0.12 * Math.sin(seed * 0.77);
-    const h = fall * tilt * hgt + fall * lumps;
-    return h > 0 ? h : 0;
-  }
-
-  function peakHoldLeft(x, z) {
-    let left = -1;
-    for (let i = 0; i < MAX_WASH_PATCHES; i++) {
-      const p = washPatches[i];
-      if (!p.active || p._phase <= 0.001) continue;
-      const dx = x - p.cx;
-      const dz = z - p.cz;
-      if (dx * dx + dz * dz > p.boundR2) continue;
-      const e = peakEnv(dx, dz, p.invRx, p.invRz, p.seed, p.warp, p.cAng, p.sAng);
-      if (e < 0.16) continue;
-      const rem = p.riseDur + p.holdDur - p.age;
-      if (rem > left) left = rem;
-    }
-    return left;
-  }
-
+  // 0..1: how covered the butt at x, z is. 0 = water at its foot, 1 = water over its crown.
   function peakCover(x, z) {
-    let c = 0;
-    for (let i = 0; i < MAX_WASH_PATCHES; i++) {
-      const p = washPatches[i];
-      if (!p.active || p._phase <= 0.001) continue;
-      const dx = x - p.cx;
-      const dz = z - p.cz;
-      if (dx * dx + dz * dz > p.boundR2) continue;
-      const e = peakEnv(dx, dz, p.invRx, p.invRz, p.seed, p.warp, p.cAng, p.sAng);
-      if (e <= 0) continue;
-      const v = e * p._phase;
-      if (v > c) c = v;
+    const b = buttAt(x, z);
+    const top = BUTT_PIN_Y + BUTT_TOP_K * (b ? b.scale : 1) - PEAK_TOP_EPS;
+    return Math.max(0, Math.min(1, (oceanHeight(x, z, simTime) - BUTT_PIN_Y) / top));
+  }
+
+  // Seconds until the water now covering the butt at x, z has drained off it; -1 if not covered.
+  function peakHoldLeft(x, z) {
+    const b = buttAt(x, z);
+    const line = BUTT_PIN_Y + BUTT_TOP_K * (b ? b.scale : 1) - PEAK_TOP_EPS;
+    if (oceanHeight(x, z, simTime) < line) return -1;
+    let dt = 0;
+    while (dt < 4) {
+      dt += 0.1;
+      if (seaHeight(x, z, simTime + dt) < line) break;
     }
-    return c;
+    return dt;
   }
 
-  function peakLift(x, z) {
-    let h = 0;
-    for (let i = 0; i < MAX_WASH_PATCHES; i++) {
-      const p = washPatches[i];
-      if (!p.active || p._phase <= 0.001) continue;
-      const dx = x - p.cx;
-      const dz = z - p.cz;
-      if (dx * dx + dz * dz > p.boundR2) continue;
-      const v = p.amp * p._phase * peakEnv(dx, dz, p.invRx, p.invRz, p.seed, p.warp, p.cAng, p.sAng);
-      if (v > h) h = v;
-    }
-    return h;
-  }
-
-  function baseOceanHeight(x, z, t) {
-    const w1 = Math.sin(x * 0.14 + z * 0.21 + t * 2.2) * 0.12;
-    const w2 = Math.sin(-x * 0.18 + z * 0.15 + t * 1.75 + 1.2) * 0.08;
-    const w3 = Math.sin(x * 0.09 - z * 0.29 + t * 2.65 + 2.5) * 0.05;
-    const chop = Math.sin(x * 0.52 + z * 0.44 + t * 3.05) * 0.04;
-    return -0.22 + w1 + w2 + w3 + chop;
-  }
-
-  function oceanHeight(x, z, t) {
-    return baseOceanHeight(x, z, t) + peakLift(x, z);
-  }
-
-  function syncPeakUniforms() {
-    for (let i = 0; i < MAX_WASH_PATCHES; i++) {
-      const p = washPatches[i];
-      const ph = p.active ? peakPhase(p) : 0;
-      p._phase = ph;
-      if (ph > 0.02) {
-        peakAVecs[i].set(p.cx, p.cz, p.boundR2, ph);
-        peakBVecs[i].set(p.amp, p.invRx, p.invRz, p.seed);
-        peakCVecs[i].set(p.warp, p.cAng, p.sAng, 0);
-      } else {
-        peakAVecs[i].set(0, 0, 1, 0);
-        peakBVecs[i].set(0, 1, 1, 0);
-        peakCVecs[i].set(0, 1, 0, 0);
-      }
-    }
+  function syncSeaUniforms() {
     washSharedUniforms.uWTime.value = simTime;
   }
 
   function updateOceanMesh(centerX, centerZ) {
-    const step = OCEAN_SIZE / OCEAN_SEGS;
-    const snapX = Math.round(centerX / step) * step;
-    const snapZ = Math.round((centerZ - 36) / step) * step;
+    const snapX = Math.round(centerX / OCEAN_STEP) * OCEAN_STEP;
+    const snapZ = Math.round((centerZ - 36) / OCEAN_STEP) * OCEAN_STEP;
     oceanMesh.position.set(snapX, 0, snapZ);
   }
 
@@ -1226,9 +1266,6 @@
   const GIANT_SKINS = [0x2b1d17, 0x322119, 0x3a2820];
   const GIANT_RATE = 0.0050;
   const DRY_SPECULAR = new THREE.Color(0x1c1410);
-  const WET_SPECULAR = new THREE.Color(0x4b5862); // Very subtle sheen when wet (hard to spot!)
-  const REVEAL_SPECULAR = new THREE.Color(0xbce8ff);
-
   const CELL_X = 2.52;
   const CELL_Z = 2.52;
   const LAND_MAGNET = 1.55; // generous snap radius beyond visual collider
@@ -1240,13 +1277,59 @@
   const instDummy = new THREE.Object3D();
   const instColor = new THREE.Color();
   const REVEAL_TINT = new THREE.Color(0x8ec4e0);
-  const UNDER_TINT = new THREE.Color(0x5a92a8);
 
   const instButtMat = new THREE.MeshPhongMaterial({
     color: 0xffffff,
     shininess: 22,
     specular: DRY_SPECULAR.clone()
   });
+  // One number per butt: how far the water stands over its wet line (waterOver). It drives the
+  // look, and the same number decides a landing, so what you see is what kills you.
+  const SEA_FAR = -9; // far away and dry: skip the water maths
+  const instSea = new THREE.InstancedBufferAttribute(new Float32Array(MAX_BUTT_INSTANCES).fill(SEA_FAR), 1);
+  instSea.setUsage(THREE.DynamicDrawUsage);
+  sharedButtGeo.setAttribute("aOver", instSea);
+  sharedRingGeo.setAttribute("aOver", instSea);
+  instButtMat.customProgramCacheKey = function () { return "wb-butt-sea2-foam"; };
+  instButtMat.onBeforeCompile = function (shader) {
+    shader.uniforms.uWTime = washSharedUniforms.uWTime;
+    shader.uniforms.uSea = washSharedUniforms.uSea;
+    shader.uniforms.uSwell = washSharedUniforms.uSwell;
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nattribute float aOver;\nvarying vec2 vDip;\nvarying vec2 vWet;\n" + WASH_GLSL)
+      .replace("#include <begin_vertex>", [
+        "#include <begin_vertex>",
+        "vec3 bw = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;",
+        "vDip = vec2(bw.y + 0.2, aOver);",
+        "vWet = bw.xz;",
+        "if (aOver > -8.0) {",
+        "  float wh = wbSea(bw.x, bw.z).x;",
+        // The last bit of skin slips under exactly as the butt turns deadly: no slivers left
+        // poking out of a covered butt, and any skin still showing means it is safe.
+        // Only skin above the waterline moves, so the waterline itself stays put.
+        "  float f = 1.0 - smoothstep(-0.26, -0.02, aOver);",
+        "  float y = bw.y > wh - 0.18 ? mix(wh - 0.18, bw.y, f) : bw.y;",
+        "  transformed.y += (y - bw.y) / instanceMatrix[1][1];",
+        "  vDip.x = y - wh;",
+        "}"
+      ].join("\n"));
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying vec2 vDip;\nvarying vec2 vWet;\nuniform float uWTime;\n" + FOAM_GLSL)
+      .replace("#include <opaque_fragment>", [
+        // soft wet edge just above the waterline, bluer the deeper it goes
+        "float damp = 1.0 - smoothstep(0.0, 0.17, vDip.x);",
+        "outgoingLight *= mix(vec3(1.0), vec3(0.50, 0.72, 0.84), 0.75 * damp);",
+        "float under = max(1.0 - smoothstep(-0.9, 0.0, vDip.x), smoothstep(-0.24, -0.04, vDip.y));",
+        "outgoingLight = mix(outgoingLight, vec3(0.015, 0.20, 0.36), 0.62 * under);",
+        // thin soft foam where the water touches skin; patchy, so it never reads as an outline
+        "if (vDip.y > -8.0 && vDip.x < 0.2) {",
+        "  float bl = wbBlot(vWet * 3.1 + vec2(0.35, -0.28) * uWTime);",
+        "  float edge = smoothstep(-0.05, 0.03, vDip.x) * (1.0 - smoothstep(0.0, 0.08 + 0.11 * bl, vDip.x));",
+        "  outgoingLight = mix(outgoingLight, vec3(0.82, 0.94, 0.97), smoothstep(0.04, 0.34, -vDip.y) * edge * (0.10 + 0.52 * smoothstep(0.30, 0.80, bl)));",
+        "}",
+        "#include <opaque_fragment>"
+      ].join("\n"));
+  };
   const instButtMesh = new THREE.InstancedMesh(sharedButtGeo, instButtMat, MAX_BUTT_INSTANCES);
   instButtMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   instButtMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX_BUTT_INSTANCES * 3), 3);
@@ -1261,22 +1344,21 @@
     opacity: 0.22,
     depthWrite: false
   });
+  instRingMat.customProgramCacheKey = function () { return "wb-ring-sea1"; };
+  instRingMat.onBeforeCompile = function (shader) {
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nattribute float aOver;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\ntransformed *= 1.0 - smoothstep(-0.45, -0.15, aOver);");
+  };
   const instRingMesh = new THREE.InstancedMesh(sharedRingGeo, instRingMat, MAX_BUTT_INSTANCES);
   instRingMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   instRingMesh.frustumCulled = false;
   instRingMesh.count = 0;
   scene.add(instRingMesh);
 
-  function tintButtColor(b, visCover) {
+  function tintButtColor(b) {
     instColor.setHex(b.skinHex);
-    if (b.revealWet) {
-      instColor.lerp(REVEAL_TINT, b.sizeClass === "giant" ? 0.72 : 0.55);
-    } else if (visCover > 0.22) {
-      const wetAmt = b.sizeClass === "giant"
-        ? Math.min(0.46, visCover * 0.40)
-        : Math.min(0.20, visCover * 0.16);
-      instColor.lerp(UNDER_TINT, wetAmt);
-    }
+    if (b.revealWet) instColor.lerp(REVEAL_TINT, b.sizeClass === "giant" ? 0.72 : 0.55);
   }
 
   function writeButtMatrix(b, slot, sq) {
@@ -1285,8 +1367,7 @@
     instDummy.scale.set(b.scale * (1 + sq * 0.65), b.scale * (1 - sq), b.scale * (1 + sq * 0.65));
     instDummy.updateMatrix();
     instButtMesh.setMatrixAt(slot, instDummy.matrix);
-    const showRing = visCoverForRing(b.visCover);
-    const rs = showRing ? b.scale * (1 + sq * 0.65) : 0;
+    const rs = b.scale * (1 + sq * 0.65);
     instDummy.position.y = BUTT_PIN_Y + 0.04;
     instDummy.rotation.set(0, 0, 0);
     instDummy.scale.set(rs, 1, rs);
@@ -1294,12 +1375,8 @@
     instRingMesh.setMatrixAt(slot, instDummy.matrix);
   }
 
-  function visCoverForRing(visCover) {
-    return visCover <= 0.18;
-  }
-
   function writeButtColor(b, slot) {
-    tintButtColor(b, b.visCover);
+    tintButtColor(b);
     instButtMesh.setColorAt(slot, instColor);
   }
 
@@ -1383,13 +1460,10 @@
       gx, gz, x, z,
       sizeClass, scale, radius,
       yaw: (rYaw - 0.5) * 0.7,
-      wetTimer: 0,
       squish: 0,
       revealWet: false,
       skinHex,
-      slot: -1,
-      visCover: 0,
-      visStamp: 0
+      slot: -1
     };
   }
 
@@ -1430,18 +1504,24 @@
     return changed;
   }
 
-  function forEachButtNearPatch(p, fn) {
-    const pad = p.boundR + 1.4;
-    const minGX = Math.floor((p.cx - pad) / CELL_X);
-    const maxGX = Math.ceil((p.cx + pad) / CELL_X);
-    const minGZ = Math.floor((p.cz - pad) / CELL_Z);
-    const maxGZ = Math.ceil((p.cz + pad) / CELL_Z);
-    for (let gx = minGX; gx <= maxGX; gx++) {
-      for (let gz = minGZ; gz <= maxGZ; gz++) {
-        const b = activeButts.get(gx + "," + gz);
-        if (b) fn(b);
+  // Water level per butt. Every step for the nearby ones; far ones (a few pixels tall) take turns.
+  const SEA_NEAR_X = 26, SEA_NEAR_Z = 48, SEA_TURNS = 8;
+  let seaTurn = 0;
+  function updateButtWater(all) {
+    seaTurn = (seaTurn + 1) % SEA_TURNS;
+    const arr = instSea.array;
+    for (const b of activeButts.values()) {
+      const s = b.slot;
+      if (s < 0) continue;
+      const ahead = boy.z - b.z;
+      if (ahead < SEA_NEAR_Z && Math.abs(b.x - boy.x) < SEA_NEAR_X) {
+        arr[s] = waterOver(b, simTime);
+      } else if (all || s % SEA_TURNS === seaTurn) {
+        const over = seaHeight(b.x, b.z, simTime) - (BUTT_PIN_Y + BUTT_TOP_K * b.scale - PEAK_TOP_EPS);
+        arr[s] = over > -0.5 ? over : SEA_FAR;
       }
     }
+    instSea.needsUpdate = true;
   }
 
   // =========================================================================
@@ -1647,14 +1727,26 @@
   const DEMO_PLAYER = "Demo";
   const SCORES_LS_KEY = "wet_butt_scores_v2";
   const PLAYER_LS_KEY = "wet_butt_player_v1";
+  const PLAYERS_LS_KEY = "wet_butt_players_v1";
+  const WHEEL_ROW_H = 36;
+  const WHEEL_PAD_ROWS = 2;
   let sharedBests = {};
   let sharedTop = [];
   let demoScoreRows = [];
   let currentPlayerName = "Walker";
   let bestTime = 0;
+  let sharedPlayers = [];
+  let sharedPlayersLoaded = false;
+  let pendingPlayerNames = [];
+  let playerOtherBound = false;
+  let wheelSnapTimer = 0;
+  let wheelIgnoreScroll = false;
+  let wheelScrollGen = 0;
+  let wheelInteracted = false;
+  let wheelDrag = null;
 
   function emptyScoreState() {
-    return { bests: {}, lastPlayer: "Walker" };
+    return { bests: {}, lastPlayed: {}, lastPlayer: "Walker" };
   }
 
   function loadScores() {
@@ -1666,12 +1758,18 @@
         if (parsed && typeof parsed === "object") {
           const src = parsed.bests && typeof parsed.bests === "object" ? parsed.bests : parsed;
           for (const k of Object.keys(src)) {
-            if (k === "bests" || k === "lastPlayer") continue;
+            if (k === "bests" || k === "lastPlayer" || k === "lastPlayed") continue;
             const t = Number(src[k]);
             if (typeof k === "string" && k.trim() && Number.isFinite(t) && t > 0) out.bests[k] = t;
           }
           if (typeof parsed.lastPlayer === "string" && parsed.lastPlayer.trim()) {
             out.lastPlayer = parsed.lastPlayer.trim().slice(0, 20);
+          }
+          if (parsed.lastPlayed && typeof parsed.lastPlayed === "object") {
+            for (const k of Object.keys(parsed.lastPlayed)) {
+              const ts = Number(parsed.lastPlayed[k]);
+              if (typeof k === "string" && k.trim() && Number.isFinite(ts) && ts > 0) out.lastPlayed[k] = Math.floor(ts);
+            }
           }
         }
       }
@@ -1683,8 +1781,34 @@
 
   function persistLocalScores(data) {
     try {
-      localStorage.setItem(SCORES_LS_KEY, JSON.stringify({ bests: data.bests, lastPlayer: data.lastPlayer }));
+      localStorage.setItem(SCORES_LS_KEY, JSON.stringify({
+        bests: data.bests,
+        lastPlayed: data.lastPlayed || {},
+        lastPlayer: data.lastPlayer
+      }));
       localStorage.setItem(PLAYER_LS_KEY, data.lastPlayer || "Walker");
+    } catch (_) {}
+  }
+
+  function loadCachedPlayers() {
+    try {
+      const raw = localStorage.getItem(PLAYERS_LS_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object") return;
+      if (Array.isArray(parsed.players)) sharedPlayers = normalizePlayerList(parsed.players);
+      if (Array.isArray(parsed.pending)) {
+        pendingPlayerNames = parsed.pending.filter((n) => typeof n === "string" && n.trim()).map((n) => n.trim().slice(0, 20));
+      }
+    } catch (_) {}
+  }
+
+  function persistCachedPlayers() {
+    try {
+      localStorage.setItem(PLAYERS_LS_KEY, JSON.stringify({
+        players: sharedPlayers,
+        pending: pendingPlayerNames
+      }));
     } catch (_) {}
   }
 
@@ -1693,11 +1817,36 @@
     return n.length ? n : "Walker";
   }
 
+  function validatePlayerName(name) {
+    if (typeof name !== "string") return null;
+    const n = name.trim();
+    if (n.length < 1 || n.length > 20) return null;
+    if (!/^[\p{L} '\u2018\u2019\-]+$/u.test(n)) return null;
+    if (!/\p{L}/u.test(n)) return null;
+    return n;
+  }
+
+  function canonKey(name) {
+    return String(name || "").trim().toLowerCase();
+  }
+
   function playerBest(name) {
     const n = sanitizePlayerName(name);
-    const local = loadScores().bests[n] || 0;
-    const shared = sharedBests[n] || 0;
-    return Math.max(local, shared);
+    const key = canonKey(n);
+    const local = loadScores().bests;
+    let localBest = 0;
+    for (const k of Object.keys(local)) {
+      if (canonKey(k) === key && local[k] > localBest) localBest = local[k];
+    }
+    let shared = sharedBests[n] || 0;
+    for (const k of Object.keys(sharedBests)) {
+      if (canonKey(k) === key && sharedBests[k] > shared) shared = sharedBests[k];
+    }
+    for (let i = 0; i < sharedPlayers.length; i++) {
+      const p = sharedPlayers[i];
+      if (p && canonKey(p.name) === key && p.best != null && p.best > shared) shared = p.best;
+    }
+    return Math.max(localBest, shared);
   }
 
   function applySharedPayload(payload) {
@@ -1750,6 +1899,8 @@
     const prev = data.bests[n];
     if (!(prev > 0) || t > prev) data.bests[n] = t;
     data.lastPlayer = n;
+    if (!data.lastPlayed) data.lastPlayed = {};
+    data.lastPlayed[n] = Math.floor(Date.now() / 1000);
     persistLocalScores(data);
     if (!SCORE_API_BASE) return Promise.resolve(null);
     return fetch(SCORE_API_BASE + "/api/scores", {
@@ -1776,6 +1927,212 @@
     }).catch(() => null);
   }
 
+  function normalizePlayerList(list) {
+    const out = [];
+    if (!Array.isArray(list)) return out;
+    for (let i = 0; i < list.length; i++) {
+      const row = list[i];
+      if (!row || typeof row.name !== "string") continue;
+      const n = row.name.trim().slice(0, 20);
+      if (!n) continue;
+      let best = null;
+      if (row.best != null) {
+        const t = Number(row.best);
+        if (Number.isFinite(t) && t > 0) best = t;
+      }
+      let lastPlayed = null;
+      if (row.last_played != null) {
+        const ts = Number(row.last_played);
+        if (Number.isFinite(ts) && ts > 0) lastPlayed = Math.floor(ts);
+      }
+      out.push({ name: n, best: best, last_played: lastPlayed });
+    }
+    return out;
+  }
+
+  function applySharedPlayers(payload) {
+    if (!payload || typeof payload !== "object") return;
+    const list = normalizePlayerList(payload.players);
+    if (!list.length && !Array.isArray(payload.players)) return;
+    sharedPlayers = list;
+    sharedPlayersLoaded = true;
+    pendingPlayerNames = pendingPlayerNames.filter((n) => !findPlayerByName(sharedPlayers, n));
+    persistCachedPlayers();
+  }
+
+  function findPlayerByName(list, name) {
+    const key = canonKey(name);
+    for (let i = 0; i < list.length; i++) {
+      if (canonKey(list[i].name) === key) return list[i];
+    }
+    return null;
+  }
+
+  function queuePendingName(name) {
+    if (!name) return;
+    const key = canonKey(name);
+    for (let i = 0; i < pendingPlayerNames.length; i++) {
+      if (canonKey(pendingPlayerNames[i]) === key) return;
+    }
+    if (findPlayerByName(sharedPlayers, name)) return;
+    pendingPlayerNames.push(name);
+    persistCachedPlayers();
+  }
+
+  function localLastPlayed(name) {
+    const data = loadScores();
+    const key = canonKey(name);
+    let best = 0;
+    const map = data.lastPlayed || {};
+    for (const k of Object.keys(map)) {
+      if (canonKey(k) === key && map[k] > best) best = map[k];
+    }
+    return best || null;
+  }
+
+  function displayPlayers() {
+    const byKey = {};
+    function add(name, best, lastPlayed) {
+      const n = String(name || "").trim().slice(0, 20);
+      if (!n) return;
+      const key = canonKey(n);
+      const prev = byKey[key];
+      if (!prev) {
+        byKey[key] = { name: n, best: best != null ? best : null, last_played: lastPlayed != null ? lastPlayed : null };
+        return;
+      }
+      if (best != null && (prev.best == null || best > prev.best)) prev.best = best;
+      if (lastPlayed != null && (prev.last_played == null || lastPlayed > prev.last_played)) prev.last_played = lastPlayed;
+    }
+    if (sharedPlayers.length) {
+      for (let i = 0; i < sharedPlayers.length; i++) {
+        const p = sharedPlayers[i];
+        add(p.name, p.best, p.last_played);
+      }
+    } else {
+      for (let i = 0; i < PRESET_PLAYERS.length; i++) add(PRESET_PLAYERS[i], null, null);
+    }
+    for (let i = 0; i < pendingPlayerNames.length; i++) add(pendingPlayerNames[i], null, null);
+    const local = loadScores();
+    if (!sharedPlayersLoaded) {
+      for (const k of Object.keys(local.bests || {})) add(k, local.bests[k], null);
+      for (const k of Object.keys(local.lastPlayed || {})) add(k, null, local.lastPlayed[k]);
+    }
+    for (const key of Object.keys(byKey)) {
+      const row = byKey[key];
+      const lb = playerBest(row.name);
+      if (lb > 0 && (row.best == null || lb > row.best)) row.best = lb;
+      const lp = localLastPlayed(row.name);
+      if (lp && (row.last_played == null || lp > row.last_played)) row.last_played = lp;
+    }
+    const played = [];
+    const never = [];
+    for (const key of Object.keys(byKey)) {
+      if (byKey[key].last_played != null) played.push(byKey[key]);
+      else never.push(byKey[key]);
+    }
+    played.sort((a, b) => b.last_played - a.last_played || a.name.localeCompare(b.name));
+    const presetIdx = {};
+    for (let i = 0; i < PRESET_PLAYERS.length; i++) presetIdx[canonKey(PRESET_PLAYERS[i])] = i;
+    never.sort((a, b) => {
+      const ia = presetIdx[canonKey(a.name)];
+      const ib = presetIdx[canonKey(b.name)];
+      const aDef = ia !== undefined;
+      const bDef = ib !== undefined;
+      if (aDef && bDef) return ia - ib;
+      if (aDef) return -1;
+      if (bDef) return 1;
+      return a.name.localeCompare(b.name);
+    });
+    return played.concat(never);
+  }
+
+  function formatLastPlayed(ts) {
+    if (ts == null || !Number.isFinite(Number(ts)) || Number(ts) <= 0) return "—";
+    const d = new Date(Number(ts) * 1000);
+    if (isNaN(d.getTime())) return "—";
+    const now = new Date();
+    const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const startThat = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    const diffDays = Math.round((startToday - startThat) / 86400000);
+    if (diffDays === 0) return "Today";
+    if (diffDays === 1) return "Yesterday";
+    return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  }
+
+  function formatBest(best) {
+    if (best == null || !Number.isFinite(Number(best)) || Number(best) <= 0) return "—";
+    return Number(best).toFixed(1) + "s";
+  }
+
+  function refreshSharedPlayers() {
+    if (demoMode || !SCORE_API_BASE) return Promise.resolve(null);
+    return fetch(SCORE_API_BASE + "/api/players").then((res) => {
+      if (!res || !res.ok) return null;
+      return res.json();
+    }).then((payload) => {
+      if (payload) applySharedPlayers(payload);
+      return payload || null;
+    }).catch(() => null);
+  }
+
+  function mergePostedPlayer(payload) {
+    if (!payload || !payload.name) return;
+    const existing = findPlayerByName(sharedPlayers, payload.name);
+    if (existing) {
+      existing.name = payload.name;
+      if (payload.best != null) existing.best = payload.best;
+      if (payload.last_played != null) existing.last_played = payload.last_played;
+    } else {
+      sharedPlayers = sharedPlayers.concat([{
+        name: payload.name,
+        best: payload.best != null ? payload.best : null,
+        last_played: payload.last_played != null ? payload.last_played : null
+      }]);
+    }
+    pendingPlayerNames = pendingPlayerNames.filter((n) => canonKey(n) !== canonKey(payload.name));
+    persistCachedPlayers();
+  }
+
+  function readFetchJson(res) {
+    if (!res) return Promise.resolve(null);
+    return res.json().then((payload) => payload).catch(() => null);
+  }
+
+  function postPlayerName(name) {
+    if (demoMode || !SCORE_API_BASE) return Promise.resolve(null);
+    return fetch(SCORE_API_BASE + "/api/players", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: name })
+    }).then((res) => {
+      if (!res) return null;
+      return readFetchJson(res).then((payload) => {
+        if (res.status === 429) return { error: "rate" };
+        if (!res.ok) {
+          if (payload && payload.error) return payload;
+          return { error: "error" };
+        }
+        return payload;
+      });
+    }).then((payload) => {
+      if (!payload || payload.error) return payload || null;
+      mergePostedPlayer(payload);
+      return payload;
+    }).catch(() => null);
+  }
+
+  function flushPendingPlayers() {
+    if (demoMode || !SCORE_API_BASE || !pendingPlayerNames.length) return Promise.resolve();
+    const names = pendingPlayerNames.slice();
+    let chain = Promise.resolve();
+    for (let i = 0; i < names.length; i++) {
+      const n = names[i];
+      chain = chain.then(() => postPlayerName(n));
+    }
+    return chain.catch(() => null);
+  }
+
   if (demoMode) currentPlayerName = DEMO_PLAYER;
   else currentPlayerName = sanitizePlayerName(loadScores().lastPlayer);
   bestTime = playerBest(currentPlayerName);
@@ -1783,7 +2140,6 @@
   let deathReason = "wet"; // "wet" | "water"
   let deathTime = 0;
   let deathCardShown = false;
-  let washSpawnCooldown = 0.35;
   const STEER_ACCEL = 28.0;
   const STEER_DAMP_LAMBDA = -Math.log(0.24);
   let steerX = 0; // -1..1 relative to camera right
@@ -1802,7 +2158,6 @@
   };
 
   let camYaw = 0;
-  let visStamp = 1;
   const washHopAccum = {
     hops: 0,
     pctSum: 0,
@@ -1835,9 +2190,11 @@
   const retryBtn = document.getElementById("retryBtn");
   const dragRing = document.getElementById("dragRing");
   const dragKnob = document.getElementById("dragKnob");
-  const playerGrid = document.getElementById("playerGrid");
+  const playerWheel = document.getElementById("playerWheel");
   const playerOther = document.getElementById("playerOther");
-  const titleBoard = document.getElementById("titleBoard");
+  const playerAddBtn = document.getElementById("playerAddBtn");
+  const playerOtherMsg = document.getElementById("playerOtherMsg");
+  const playingAsLine = document.getElementById("playingAsLine");
   const deathBoard = document.getElementById("deathBoard");
 
   function fillBoard(el, rows) {
@@ -1868,9 +2225,17 @@
   }
 
   function renderBoards() {
-    const rows = leaderboardRows();
-    fillBoard(titleBoard, rows);
-    fillBoard(deathBoard, rows);
+    fillBoard(deathBoard, leaderboardRows());
+  }
+
+  function showPlayerMsg(text) {
+    if (playerOtherMsg) playerOtherMsg.textContent = text || "";
+  }
+
+  function updatePlayingAsLine(name) {
+    if (!playingAsLine) return;
+    const n = sanitizePlayerName(name || currentPlayerName);
+    playingAsLine.textContent = "Playing as: " + n;
   }
 
   function rememberCurrentPlayer() {
@@ -1880,79 +2245,322 @@
     persistLocalScores(data);
   }
 
+  function otherInputBusy() {
+    return !!(playerOther && (playerOther.value.trim() || document.activeElement === playerOther));
+  }
+
   function setCurrentPlayer(name, fromOtherInput) {
     currentPlayerName = sanitizePlayerName(name);
     bestTime = playerBest(currentPlayerName);
     rememberCurrentPlayer();
     updateHudTexts();
-    syncPlayerPicker(!!fromOtherInput);
+    highlightWheelName(currentPlayerName);
+    if (playerOther && !fromOtherInput && !otherInputBusy()) playerOther.value = "";
   }
 
-  function syncPlayerPicker(keepOtherText) {
-    if (!playerGrid) return;
-    const buttons = playerGrid.querySelectorAll(".player-btn");
-    const preset = PRESET_PLAYERS.indexOf(currentPlayerName) >= 0;
-    for (let i = 0; i < buttons.length; i++) {
-      const n = buttons[i].getAttribute("data-name") || "";
-      if (preset && n === currentPlayerName) buttons[i].classList.add("selected");
-      else buttons[i].classList.remove("selected");
+  function wheelRowHeight() {
+    const row = playerWheel && playerWheel.querySelector(".player-row");
+    if (row) return row.offsetHeight || WHEEL_ROW_H;
+    return (playerWheel && playerWheel.clientHeight > 150) ? WHEEL_ROW_H : 32;
+  }
+
+  function paintWheelTransforms() {
+    if (!playerWheel) return;
+    const rows = playerWheel.querySelectorAll(".player-row");
+    const rect = playerWheel.getBoundingClientRect();
+    const mid = rect.top + rect.height / 2;
+    const rh = wheelRowHeight() || 1;
+    if (!(rect.height > 8)) return;
+    let selectedName = null;
+    let selectedDist = 1e9;
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      const r = row.getBoundingClientRect();
+      const dist = (r.top + r.height / 2 - mid) / rh;
+      const ad = Math.abs(dist);
+      const opacity = Math.max(0.7, 1 - ad * 0.12);
+      const scale = Math.max(0.95, 1 - ad * 0.03);
+      row.style.opacity = String(opacity);
+      row.style.transform = "scale(" + scale.toFixed(3) + ")";
+      if (ad < selectedDist) {
+        selectedDist = ad;
+        selectedName = row.getAttribute("data-name");
+      }
+      if (ad < 0.45) row.classList.add("is-selected");
+      else row.classList.remove("is-selected");
     }
-    if (playerOther && !keepOtherText) {
-      playerOther.value = preset ? "" : currentPlayerName;
+    if (selectedName) {
+      updatePlayingAsLine(wheelIgnoreScroll ? currentPlayerName : selectedName);
     }
   }
 
-  function commitOtherName() {
-    if (!playerOther) return;
-    const typed = playerOther.value.trim().slice(0, 20);
-    if (typed) setCurrentPlayer(typed, true);
+  function nameAtWheelCenter() {
+    if (!playerWheel) return currentPlayerName;
+    const rows = playerWheel.querySelectorAll(".player-row");
+    if (!rows.length) return currentPlayerName;
+    const rect = playerWheel.getBoundingClientRect();
+    const mid = rect.top + rect.height / 2;
+    let best = rows[0];
+    let bestDist = 1e9;
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i].getBoundingClientRect();
+      const d = Math.abs(r.top + r.height / 2 - mid);
+      if (d < bestDist) { bestDist = d; best = rows[i]; }
+    }
+    return best.getAttribute("data-name") || currentPlayerName;
+  }
+
+  function scrollWheelToName(name, instant) {
+    if (!playerWheel) return;
+    const key = canonKey(name);
+    const rows = playerWheel.querySelectorAll(".player-row");
+    let idx = -1;
+    for (let i = 0; i < rows.length; i++) {
+      if (canonKey(rows[i].getAttribute("data-name") || "") === key) { idx = i; break; }
+    }
+    if (idx < 0) return;
+    const rh = wheelRowHeight();
+    const top = idx * rh;
+    wheelScrollGen++;
+    const gen = wheelScrollGen;
+    wheelIgnoreScroll = true;
+    const pin = () => {
+      if (gen !== wheelScrollGen) return;
+      playerWheel.scrollTop = top;
+      paintWheelTransforms();
+    };
+    pin();
+    requestAnimationFrame(() => { pin(); });
+    if (!instant) playerWheel.scrollTo({ top: top, behavior: "smooth" });
+    const wait = instant ? 50 : 320;
+    window.setTimeout(() => {
+      if (gen !== wheelScrollGen) return;
+      playerWheel.scrollTop = top;
+      wheelIgnoreScroll = false;
+      paintWheelTransforms();
+    }, wait);
+  }
+
+  function highlightWheelName(name) {
+    if (!playerWheel) return;
+    const key = canonKey(name);
+    const rows = playerWheel.querySelectorAll(".player-row");
+    for (let i = 0; i < rows.length; i++) {
+      if (canonKey(rows[i].getAttribute("data-name") || "") === key) rows[i].classList.add("is-selected");
+      else rows[i].classList.remove("is-selected");
+    }
+    paintWheelTransforms();
+  }
+
+  function onWheelSettled() {
+    if (wheelIgnoreScroll || demoMode) return;
+    if (gameState !== "title") return;
+    const n = nameAtWheelCenter();
+    if (n && n !== currentPlayerName) setCurrentPlayer(n, true);
+    else highlightWheelName(currentPlayerName);
+  }
+
+  function commitTypedName() {
+    if (demoMode) {
+      currentPlayerName = DEMO_PLAYER;
+      return Promise.resolve(true);
+    }
+    const typed = playerOther ? playerOther.value.trim() : "";
+    if (!typed) {
+      showPlayerMsg("");
+      currentPlayerName = sanitizePlayerName(nameAtWheelCenter() || currentPlayerName);
+      bestTime = playerBest(currentPlayerName);
+      rememberCurrentPlayer();
+      updatePlayingAsLine(currentPlayerName);
+      return Promise.resolve(true);
+    }
+    const valid = validatePlayerName(typed);
+    if (!valid) {
+      showPlayerMsg("Use 1–20 letters, spaces, hyphens, or apostrophes.");
+      return Promise.resolve(false);
+    }
+    showPlayerMsg("");
+    const known = findPlayerByName(displayPlayers(), valid);
+    const canonical = known ? known.name : valid;
+    if (!known) queuePendingName(canonical);
+    setCurrentPlayer(canonical, true);
+    if (playerOther) playerOther.value = "";
+    wheelInteracted = true;
+    renderPlayerWheel(false);
+    postPlayerName(canonical).then((payload) => {
+      const stillThisName = canonKey(currentPlayerName) === canonKey(canonical) ||
+        (payload && payload.name && canonKey(currentPlayerName) === canonKey(payload.name));
+      const onTitle = gameState === "title";
+      if (payload && payload.error === "rate") {
+        if (stillThisName && onTitle) showPlayerMsg("Too many names — try again in a bit.");
+        return;
+      }
+      if (payload && payload.error === "full") {
+        if (stillThisName && onTitle) showPlayerMsg("Player list is full right now.");
+        return;
+      }
+      if (payload && payload.error && stillThisName && onTitle) {
+        showPlayerMsg("Could not save that name. Try again.");
+        return;
+      }
+      if (payload && payload.name) {
+        if (!onTitle || !stillThisName) {
+          renderPlayerWheel(true);
+          return;
+        }
+        if (otherInputBusy()) {
+          currentPlayerName = sanitizePlayerName(payload.name);
+          bestTime = playerBest(currentPlayerName);
+          rememberCurrentPlayer();
+          updateHudTexts();
+          renderPlayerWheel(true);
+          return;
+        }
+        setCurrentPlayer(payload.name, true);
+        renderPlayerWheel(false);
+      }
+    }).catch(() => null);
+    return Promise.resolve(true);
   }
 
   function readPlayerFromUI() {
     if (demoMode) {
       currentPlayerName = DEMO_PLAYER;
-      return;
+      return Promise.resolve(true);
     }
-    const typed = playerOther ? playerOther.value.trim().slice(0, 20) : "";
-    if (typed) currentPlayerName = sanitizePlayerName(typed);
-    else currentPlayerName = sanitizePlayerName(currentPlayerName);
-    bestTime = playerBest(currentPlayerName);
-    rememberCurrentPlayer();
+    return commitTypedName();
+  }
+
+  function renderPlayerWheel(keepScroll) {
+    if (!playerWheel) return;
+    const list = displayPlayers();
+    const prevTop = playerWheel.scrollTop;
+    playerWheel.textContent = "";
+    const padTop = document.createElement("div");
+    padTop.className = "player-wheel-pad";
+    padTop.setAttribute("aria-hidden", "true");
+    playerWheel.appendChild(padTop);
+    for (let i = 0; i < list.length; i++) {
+      const p = list[i];
+      const row = document.createElement("div");
+      row.className = "player-row";
+      row.setAttribute("data-name", p.name);
+      row.setAttribute("role", "option");
+      const ck = document.createElement("span");
+      ck.className = "player-row-check";
+      ck.setAttribute("aria-hidden", "true");
+      const nm = document.createElement("span");
+      nm.className = "player-row-name";
+      nm.textContent = p.name;
+      const bt = document.createElement("span");
+      bt.className = "player-row-best";
+      bt.textContent = formatBest(p.best);
+      const lp = document.createElement("span");
+      lp.className = "player-row-played";
+      lp.textContent = formatLastPlayed(p.last_played);
+      row.appendChild(ck);
+      row.appendChild(nm);
+      row.appendChild(bt);
+      row.appendChild(lp);
+      playerWheel.appendChild(row);
+    }
+    const padBot = document.createElement("div");
+    padBot.className = "player-wheel-pad";
+    padBot.setAttribute("aria-hidden", "true");
+    playerWheel.appendChild(padBot);
+    if (keepScroll) playerWheel.scrollTop = prevTop;
+    if (!keepScroll) wheelIgnoreScroll = true;
+    highlightWheelName(currentPlayerName);
+    updatePlayingAsLine(currentPlayerName);
+    if (!keepScroll) {
+      scrollWheelToName(currentPlayerName, true);
+      requestAnimationFrame(() => { scrollWheelToName(currentPlayerName, true); });
+    } else {
+      paintWheelTransforms();
+    }
+  }
+
+  function bindPlayerWheel() {
+    if (!playerWheel) return;
+    const stop = (e) => { e.stopPropagation(); };
+    playerWheel.addEventListener("pointerdown", (e) => {
+      stop(e);
+      wheelInteracted = true;
+      if (e.pointerType === "touch") return;
+      wheelDrag = { id: e.pointerId, y: e.clientY, top: playerWheel.scrollTop, moved: false };
+    });
+    playerWheel.addEventListener("pointermove", (e) => {
+      if (!wheelDrag || e.pointerId !== wheelDrag.id) return;
+      const dy = e.clientY - wheelDrag.y;
+      if (Math.abs(dy) > 4) wheelDrag.moved = true;
+      playerWheel.scrollTop = wheelDrag.top - dy;
+    });
+    playerWheel.addEventListener("pointerup", (e) => {
+      stop(e);
+      if (wheelDrag && e.pointerId === wheelDrag.id) {
+        const dragged = wheelDrag.moved;
+        wheelDrag = null;
+        if (dragged) {
+          playerWheel._skipClick = true;
+          onWheelSettled();
+        }
+      }
+    });
+    playerWheel.addEventListener("pointercancel", () => { wheelDrag = null; });
+    playerWheel.addEventListener("click", (e) => {
+      stop(e);
+      if (playerWheel._skipClick) { playerWheel._skipClick = false; return; }
+      const row = e.target && e.target.closest ? e.target.closest(".player-row") : null;
+      if (!row) return;
+      const n = row.getAttribute("data-name");
+      if (n) {
+        wheelInteracted = true;
+        wheelIgnoreScroll = true;
+        setCurrentPlayer(n, false);
+        scrollWheelToName(n, true);
+      }
+    });
+    playerWheel.addEventListener("touchstart", stop, { passive: true });
+    playerWheel.addEventListener("touchmove", stop, { passive: true });
+    playerWheel.addEventListener("wheel", stop, { passive: true });
+    playerWheel.addEventListener("scroll", () => {
+      paintWheelTransforms();
+      if (wheelIgnoreScroll) return;
+      if (wheelSnapTimer) window.clearTimeout(wheelSnapTimer);
+      wheelSnapTimer = window.setTimeout(onWheelSettled, 80);
+    }, { passive: true });
   }
 
   function buildPlayerPicker() {
-    if (!playerGrid) return;
-    playerGrid.textContent = "";
-    for (let i = 0; i < PRESET_PLAYERS.length; i++) {
-      const name = PRESET_PLAYERS[i];
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "player-btn";
-      btn.setAttribute("data-name", name);
-      btn.textContent = name;
-      btn.addEventListener("pointerdown", (e) => { e.stopPropagation(); });
-      btn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        if (playerOther) playerOther.value = "";
-        setCurrentPlayer(name, false);
-      });
-      playerGrid.appendChild(btn);
-    }
-    if (playerOther) {
+    loadCachedPlayers();
+    renderPlayerWheel(false);
+    bindPlayerWheel();
+    if (playerOther && !playerOtherBound) {
+      playerOtherBound = true;
       const stop = (e) => { e.stopPropagation(); };
       playerOther.addEventListener("pointerdown", stop);
       playerOther.addEventListener("pointerup", stop);
       playerOther.addEventListener("click", stop);
       playerOther.addEventListener("touchstart", stop, { passive: true });
-      playerOther.addEventListener("keydown", (e) => { e.stopPropagation(); });
-      playerOther.addEventListener("keyup", (e) => { e.stopPropagation(); });
-      playerOther.addEventListener("input", () => {
-        const typed = playerOther.value.trim().slice(0, 20);
-        if (typed) setCurrentPlayer(typed, true);
+      playerOther.addEventListener("keydown", (e) => {
+        e.stopPropagation();
+        if (e.key === "Enter") {
+          e.preventDefault();
+          commitTypedName();
+        }
       });
-      playerOther.addEventListener("blur", commitOtherName);
+      playerOther.addEventListener("keyup", (e) => { e.stopPropagation(); });
+      playerOther.addEventListener("input", () => { showPlayerMsg(""); });
     }
-    syncPlayerPicker(false);
+    if (playerAddBtn) {
+      const stop = (e) => { e.stopPropagation(); };
+      playerAddBtn.addEventListener("pointerdown", stop);
+      playerAddBtn.addEventListener("click", (e) => {
+        e.preventDefault();
+        stop(e);
+        commitTypedName();
+      });
+    }
   }
 
   function updateHudTexts() {
@@ -1960,6 +2568,7 @@
     bestText.textContent = "BEST " + bestTime.toFixed(1) + "s";
     if (playerHud) playerHud.textContent = currentPlayerName;
     if (deathPlayer) deathPlayer.textContent = currentPlayerName;
+    updatePlayingAsLine(currentPlayerName);
   }
 
   const _hopOut = { vy: 11.4, vz: -7.8 };
@@ -1981,11 +2590,10 @@
   }
 
   function isButtWashed(b) {
-    if (!b) return false;
-    const top = BUTT_PIN_Y + BUTT_TOP_K * b.scale;
-    return oceanHeight(b.x, b.z, simTime) >= top - PEAK_TOP_EPS;
+    return !!b && waterOver(b, simTime) >= 0;
   }
 
+  // Deadly only while the drawn water covers it. No lingering wetness.
   function isButtHazard(b) {
     return isButtWashed(b);
   }
@@ -2016,7 +2624,7 @@
       const d = Math.hypot(b.x - pred.px, b.z - pred.pz);
       if (d > lat + 2.2) continue;
       total++;
-      if (isButtHazard(b) || peakPendingCover(b.x, b.z, tRem)) wet++;
+      if (waterOver(b, simTime + tRem) >= 0) wet++;
       else dry++;
     }
     return {
@@ -2030,205 +2638,38 @@
     };
   }
 
-  function peakWouldCoverButt(b, cx, cz, amp, invRx, invRz, seed, warp, cAng, sAng) {
-    const e = peakEnv(b.x - cx, b.z - cz, invRx, invRz, seed, warp, cAng, sAng);
-    if (e <= 0.06) return false;
-    const top = BUTT_PIN_Y + BUTT_TOP_K * b.scale;
-    return baseOceanHeight(b.x, b.z, simTime) + Math.max(peakLift(b.x, b.z), amp * e) >= top - PEAK_TOP_EPS;
+  // Fairness: how many butts he could still reach will be out of the water when he lands.
+  // The field is a plain function of time, so this is a look-up, not a guess.
+  function reachableDryCount() {
+    return sampleReachableButts().dry;
   }
 
-  function peakPendingCover(x, z, tRem) {
-    for (let i = 0; i < MAX_WASH_PATCHES; i++) {
-      const p = washPatches[i];
-      if (!p.active) continue;
-      const dx = x - p.cx;
-      const dz = z - p.cz;
-      if (dx * dx + dz * dz > p.boundR2) continue;
-      const e = peakEnv(dx, dz, p.invRx, p.invRz, p.seed, p.warp, p.cAng, p.sAng);
-      if (e < 0.16) continue;
-      const untilFall = p.riseDur + p.holdDur - p.age;
-      if (untilFall > tRem - 0.12) return true;
+  // The only thing that ever adjusts the sea: one slow dial for the WHOLE ocean. If the next
+  // landing would leave him nowhere dry, every peak out to the horizon settles a little, then
+  // builds back. No spot is singled out and nothing is added or removed.
+  const CALM_IN = 0.95, CALM_OUT = 0.22; // per second
+  const START_CALM = 1.0, START_HOLD = 1.5, START_BUILD = 3.0, TITLE_CALM = 0.45;
+  let calmNeed = 0;
+  let shadowY = 0;
+  let calmCheck = 0;
+  function updateSeaCalm(dt) {
+    // Freezes where it was when a run ends; back to 0 on the next one.
+    if (gameState !== "dead") {
+      washSharedUniforms.uSwell.value = gameState === "playing"
+        ? SEA.build * THREE.MathUtils.clamp((survivalTime - SEA.buildFrom) / SEA.buildTime, 0, 1) : 0;
     }
-    return false;
-  }
-
-  function reachableDryCount(extraCoverFn) {
-    const pred = predictLanding();
-    const hop = hopLaunchParams(boy.lastLaunchClass);
-    const tRem = pred.tRem;
-    const nomDist = Math.abs(hop.vz) * tRem;
-    const lat = maxSteerReach(tRem) * 0.55 + LAND_MAGNET;
-    let dry = 0;
-    for (const b of activeButts.values()) {
-      const ahead = boy.z - b.z;
-      if (ahead < -0.8 || ahead > nomDist + 5.0) continue;
-      if (Math.abs(b.x - pred.px) > lat) continue;
-      const d = Math.hypot(b.x - pred.px, b.z - pred.pz);
-      if (d > lat + 2.2) continue;
-      let wet = isButtHazard(b) || peakPendingCover(b.x, b.z, tRem);
-      if (!wet && extraCoverFn && extraCoverFn(b)) wet = true;
-      if (!wet) dry++;
-    }
-    return dry;
-  }
-
-  function spawnWashPatch() {
-    let slot = null;
-    for (let i = 0; i < MAX_WASH_PATCHES; i++) {
-      if (!washPatches[i].active) { slot = washPatches[i]; break; }
-    }
-    if (!slot) return false;
-
-    const predS = predictLanding();
-    const roll = rng();
-    let cx, cz;
-    if (roll < 0.38) {
-      const along = -2 + rng() * 11;
-      const minLat = (simTime < 3.15) ? 2.5 : 0.55;
-      const sideOff = (rng() < 0.5 ? -1 : 1) * (minLat + rng() * 3.4);
-      cx = predS.px + sideOff;
-      cz = predS.pz - along;
-    } else if (roll < 0.80) {
-      const ahead = 5 + rng() * 12;
-      const sideOff = (rng() - 0.5) * 9;
-      cx = boy.x + sideOff;
-      cz = boy.z - ahead;
-    } else if (roll < 0.90) {
-      const ahead = 18 + rng() * 16;
-      const sideOff = (rng() - 0.5) * 14;
-      cx = boy.x + sideOff;
-      cz = boy.z - ahead;
-    } else {
-      const ahead = 36 + rng() * 24;
-      const sideOff = (rng() - 0.5) * 18;
-      cx = boy.x + sideOff;
-      cz = boy.z - ahead;
-    }
-
-    let nearPatches = 0;
-    for (let i = 0; i < washPatches.length; i++) {
-      const q = washPatches[i];
-      if (!q.active) continue;
-      const d = Math.hypot(q.cx - cx, q.cz - cz);
-      if (d < 5.0) {
-        cz -= 5.4;
+    if (gameState === "title") { seaState.w = TITLE_CALM; return; }
+    if (gameState === "playing") {
+      calmCheck -= dt;
+      if (calmCheck <= 0) {
+        calmCheck = 0.1;
+        calmNeed = reachableDryCount() < 2 ? 1 : 0;
       }
-    }
-    for (let i = 0; i < washPatches.length; i++) {
-      const q = washPatches[i];
-      if (!q.active) continue;
-      const d = Math.hypot(q.cx - cx, q.cz - cz);
-      if (d < 4.3) return false;
-      if (d < 6.6) nearPatches++;
-    }
-    if (nearPatches >= 4) return false;
-
-    const ang = rng() * Math.PI * 2;
-    const cAng = Math.cos(ang);
-    const sAng = Math.sin(ang);
-    const rx = 3.12 + rng() * 1.00;
-    const rz = 2.77 + rng() * 0.94;
-    const invRx = 1 / rx;
-    const invRz = 1 / rz;
-    const warp = 0.88 + rng() * 0.55;
-    const seed = rng() * 6.2832;
-    const amp = 2.26 + rng() * 0.25;
-    const boundR = Math.max(rx, rz) * 1.16 + warp * 0.72 + 0.65;
-    const boundR2 = boundR * boundR;
-
-    const extra = function (b) {
-      return peakWouldCoverButt(b, cx, cz, amp, invRx, invRz, seed, warp, cAng, sAng);
-    };
-
-    // Fairness: never take the last dry reachable butt. Briefly shove off the
-    // predicted landing on the opening hops so the first bounce is playable;
-    // demo keeps that shove until the scripted death at 12.2s. After that,
-    // peaks stay purely random (reachableDryCount only — no aiming).
-    // No extra rng() so the demo stream stays stable.
-    if (simTime < 3.15) {
-      const pred = predictLanding();
-      const landButt = findButtUnder(pred.px, pred.pz, LAND_MAGNET);
-      const protect = landButt || { x: pred.px, z: pred.pz };
-      const env = peakEnv(protect.x - cx, protect.z - cz, invRx, invRz, seed, warp, cAng, sAng);
-      if (env > 0.16) {
-        let dx = cx - protect.x;
-        let dz = cz - protect.z;
-        let len = Math.hypot(dx, dz);
-        if (len < 0.05) { dx = 1; dz = 0; len = 1; }
-        const push = (boundR + 0.7) - len;
-        if (push > 0) {
-          const s = (push + 0.35) / len;
-          cx += dx * s;
-          cz += dz * s;
-        }
-      }
-      const e2 = peakEnv(protect.x - cx, protect.z - cz, invRx, invRz, seed, warp, cAng, sAng);
-      if (e2 > 0.14) return false;
-      const protectButt = landButt || { x: protect.x, z: protect.z, scale: 1 };
-      if (extra(protectButt)) return false;
-      // Also keep the hop corridor itself clear so a short magnet snap
-      // cannot land on a peak sitting between takeoff and the pred pad.
-      const predX = pred.px;
-      const minSide = boundR * 0.72 + 0.55;
-      if (Math.abs(cx - predX) < minSide) {
-        cx += (cx >= predX ? 1 : -1) * (minSide - Math.abs(cx - predX) + 0.4);
-      }
-    }
-    // Demo death: at most one normally sized peak on the predicted landing
-    // if it would otherwise go dry before touchdown. Never stack on an
-    // existing peak center (max-merge already caps overlapping height).
-    let pinLanding = false;
-    if (demoMode && simTime > 12.2) {
-      const predD = predictLanding();
-      const landD = findButtUnder(predD.px, predD.pz, LAND_MAGNET);
-      const aim = landD || { x: predD.px, z: predD.pz };
-      if (peakHoldLeft(aim.x, aim.z) < predD.tRem + 0.18) {
-        let minC = Infinity;
-        for (let i = 0; i < washPatches.length; i++) {
-          const q = washPatches[i];
-          if (!q.active) continue;
-          const d = Math.hypot(q.cx - aim.x, q.cz - aim.z);
-          if (d < minC) minC = d;
-        }
-        if (minC > 2.5) {
-          const ocx = cx, ocz = cz;
-          cx = aim.x;
-          cz = aim.z;
-          if (reachableDryCount(extra) <= 0) {
-            cx = ocx;
-            cz = ocz;
-          } else {
-            pinLanding = true;
-          }
-        }
-      }
-    }
-    if (reachableDryCount(extra) < 2) {
-      const pred2 = predictLanding();
-      const side = (cx >= pred2.px ? 1 : -1);
-      cx += side * (boundR + 1.8);
-      if (reachableDryCount(extra) < 2) return false;
-    }
-
-    slot.active = true;
-    slot.cx = cx;
-    slot.cz = cz;
-    slot.amp = amp;
-    slot.invRx = invRx;
-    slot.invRz = invRz;
-    slot.seed = seed;
-    slot.warp = warp;
-    slot.cAng = cAng;
-    slot.sAng = sAng;
-    slot.boundR = boundR;
-    slot.boundR2 = boundR2;
-    slot.age = 0;
-    slot.riseDur = 0.22 + rng() * 0.10;
-    slot.holdDur = (pinLanding ? 0.98 : 0.86) + rng() * 0.34;
-    slot.fallDur = 0.67 + rng() * 0.25;
-    slot.lifeDur = slot.riseDur + slot.holdDur + slot.fallDur;
-    slot.hitSet.clear();
-    return true;
+    } else calmNeed = 0;
+    // Every run opens on a gentler sea that builds up everywhere at once.
+    const opening = START_CALM * THREE.MathUtils.clamp(1 - (simTime - START_HOLD) / START_BUILD, 0, 1);
+    if (calmNeed) seaState.w = Math.min(1, seaState.w + CALM_IN * dt);
+    else seaState.w = Math.max(opening, seaState.w - CALM_OUT * dt, 0);
   }
 
   function recordHopWash() {
@@ -2299,10 +2740,13 @@
       demoScoreRows = [{ name: DEMO_PLAYER, time: survivalTime }];
     } else {
       saveScore(currentPlayerName, survivalTime).then(() => {
+        return Promise.all([refreshSharedScores(), refreshSharedPlayers()]);
+      }).then(() => {
         bestTime = playerBest(currentPlayerName);
         updateHudTexts();
         if (finalBest) finalBest.textContent = bestTime.toFixed(1) + "s";
         renderBoards();
+        renderPlayerWheel(true);
       });
     }
 
@@ -2353,7 +2797,11 @@
     survivalTime = 0;
     deathTime = 0;
     deathCardShown = false;
-    washSpawnCooldown = 0.12;
+    // A different stretch of the same endless sea each run
+    seaState.set(rng() * 900, rng() * 900, rng() * 300, startPlaying ? START_CALM : TITLE_CALM);
+    washSharedUniforms.uSwell.value = 0;
+    calmNeed = 0;
+    calmCheck = 0;
     washHopAccum.hops = 0;
     washHopAccum.pctSum = 0;
     washHopAccum.minWetPct = 1;
@@ -2373,12 +2821,6 @@
     fieldCellX = NaN;
     fieldCellZ = NaN;
     buttFieldDirty = true;
-    for (let i = 0; i < MAX_WASH_PATCHES; i++) {
-      const p = washPatches[i];
-      p.active = false;
-      p._phase = 0;
-      p.hitSet.clear();
-    }
     for (const p of particles) { p.active = false; p.mesh.visible = false; }
 
     boy.x = 0;
@@ -2394,11 +2836,6 @@
     boy.hopCount = 0;
 
     syncButtField(0, 0);
-    spawnWashPatch();
-    spawnWashPatch();
-    spawnWashPatch();
-    spawnWashPatch();
-    spawnWashPatch();
 
     camPosSmooth.set(0, 14.2, 13.8);
     camLookSmooth.set(0, 0.7, -24);
@@ -2498,46 +2935,8 @@
 
     camYaw = 0;
 
-    washSpawnCooldown -= dt;
-    if (washSpawnCooldown <= 0) {
-      spawnWashPatch();
-      if (rng() < 0.92) spawnWashPatch();
-      if (rng() < 0.78) spawnWashPatch();
-      if (rng() < 0.38) spawnWashPatch();
-      washSpawnCooldown = 0.084 + rng() * 0.046;
-    }
-
-    visStamp++;
-    for (let i = 0; i < MAX_WASH_PATCHES; i++) {
-      const wp = washPatches[i];
-      if (!wp.active) continue;
-      wp.age += dt;
-      if (wp.age >= wp.lifeDur) {
-        wp.active = false;
-        wp._phase = 0;
-      }
-    }
-    syncPeakUniforms();
-
-    for (let i = 0; i < MAX_WASH_PATCHES; i++) {
-      const wp = washPatches[i];
-      if (!wp.active || wp._phase < 0.12) continue;
-      forEachButtNearPatch(wp, function (b) {
-        if (b.visStamp !== visStamp) {
-          b.visCover = 0;
-          b.wetTimer = 0;
-          b.visStamp = visStamp;
-        }
-        const top = BUTT_PIN_Y + BUTT_TOP_K * b.scale;
-        const h = oceanHeight(b.x, b.z, simTime);
-        const over = h - (top - PEAK_TOP_EPS);
-        if (over > 0) {
-          if (!wp.hitSet.has(b.key)) wp.hitSet.add(b.key);
-          b.wetTimer = 1;
-          b.visCover = Math.max(b.visCover, Math.min(1, over / 0.85));
-        }
-      });
-    }
+    updateSeaCalm(dt);
+    syncSeaUniforms();
 
     // Boy physics
     if (gameState === "title") {
@@ -2642,6 +3041,7 @@
     // Recycle & spawn endless butt field around boy
     syncButtField(boy.x, boy.z);
 
+    const fieldRebuilt = buttFieldDirty;
     let matDirty = false;
     let colDirty = false;
     if (buttFieldDirty) {
@@ -2650,10 +3050,6 @@
         if (instN >= MAX_BUTT_INSTANCES) break;
         if (b.squish > 0) b.squish = Math.max(0, b.squish - dt * 4.2);
         b.slot = instN;
-        if (b.visStamp !== visStamp) {
-          b.visCover = 0;
-          b.wetTimer = 0;
-        }
         const sq = b.squish > 0 ? Math.sin(b.squish * Math.PI) * (b.sizeClass === "giant" ? 0.38 : 0.28) : 0;
         writeButtMatrix(b, instN, sq);
         writeButtColor(b, instN);
@@ -2675,29 +3071,13 @@
           writeButtMatrix(b, slot, sq);
           matDirty = true;
         }
-        if (b.visStamp !== visStamp && (b.visCover > 0 || b.wetTimer > 0)) {
-          const prev = b.visCover;
-          b.visCover = 0;
-          b.wetTimer = 0;
-          writeButtColor(b, slot);
-          colDirty = true;
-          if (prev > 0.18) {
-            const sq = b.squish > 0 ? Math.sin(b.squish * Math.PI) * (b.sizeClass === "giant" ? 0.38 : 0.28) : 0;
-            writeButtMatrix(b, slot, sq);
-            matDirty = true;
-          }
-        } else if (b.visStamp === visStamp) {
-          writeButtColor(b, slot);
-          colDirty = true;
-          const sq = b.squish > 0 ? Math.sin(b.squish * Math.PI) * (b.sizeClass === "giant" ? 0.38 : 0.28) : 0;
-          writeButtMatrix(b, slot, sq);
-          matDirty = true;
-        } else if (b.revealWet) {
+        if (b.revealWet) {
           writeButtColor(b, slot);
           colDirty = true;
         }
       }
     }
+    updateButtWater(fieldRebuilt);
 
     if (matDirty) {
       instButtMesh.instanceMatrix.needsUpdate = true;
@@ -2732,7 +3112,13 @@
       const pred = predictLanding();
       const predButt = findButtUnder(pred.px, pred.pz, LAND_MAGNET * 0.35);
       const waterSh = oceanHeight(pred.px, pred.pz, simTime);
-      const shH = Math.max(waterSh + 0.04, predButt ? (BUTT_PIN_Y + 1.05 * predButt.scale) : (waterSh + 0.08));
+      let shWant = Math.max(waterSh + 0.08, predButt ? (BUTT_PIN_Y + 1.05 * predButt.scale) : 0);
+      for (const b of activeButts.values()) {
+        if (b.sizeClass === "giant" || Math.abs(b.x - pred.px) > 5 || Math.abs(b.z - pred.pz) > 5) continue;
+        shWant = Math.max(shWant, BUTT_PIN_Y + 0.96 * b.scale);
+      }
+      shadowY = dt > 0 && shadowGroup.visible ? shadowY + (shWant - shadowY) * Math.min(1, dt * 14) : shWant;
+      const shH = shadowY;
       const alt = Math.max(0, boy.y - shH);
       const highRef = boy.lastLaunchClass === "giant" ? 16.8 : 8.5;
       const highNorm = Math.min(1, alt / highRef);
@@ -2742,7 +3128,7 @@
       shadowGroup.visible = true;
       shadowGroup.position.set(pred.px, shH, pred.pz);
       shadowOuter.scale.set(outerRadius, 1, outerRadius);
-      shadowOuterMat.opacity = 0.74 + (1 - highNorm) * 0.20;
+      shadowOuterMat.opacity = 0.50 + (1 - highNorm) * 0.36;
       shadowInner.scale.set(innerRadius, 1, innerRadius);
       shadowInnerMat.opacity = Math.pow(1 - highNorm, 1.35) * 0.92;
     } else {
@@ -2828,9 +3214,11 @@
     if (e.target.closest("button, input, textarea, select, .player-picker, .scoreboard, label")) return;
     unlockAudio();
     if (gameState === "title") {
-      readPlayerFromUI();
-      updateHudTexts();
-      resetRun(true);
+      readPlayerFromUI().then((ok) => {
+        if (!ok) return;
+        updateHudTexts();
+        resetRun(true);
+      });
       return;
     }
     if (gameState === "dead") {
@@ -2886,7 +3274,15 @@
     if (typing) return;
     keys[e.code] = true;
     if (e.code === "Space" && (gameState === "title" || gameState === "dead")) {
-      if (gameState === "title") { readPlayerFromUI(); updateHudTexts(); }
+      if (gameState === "title") {
+        readPlayerFromUI().then((ok) => {
+          if (!ok) return;
+          updateHudTexts();
+          unlockAudio();
+          resetRun(true);
+        });
+        return;
+      }
       unlockAudio();
       resetRun(true);
     }
@@ -2901,10 +3297,12 @@
 
   startBtn.addEventListener("click", (e) => {
     e.stopPropagation();
-    readPlayerFromUI();
-    updateHudTexts();
-    unlockAudio();
-    resetRun(true);
+    readPlayerFromUI().then((ok) => {
+      if (!ok) return;
+      updateHudTexts();
+      unlockAudio();
+      resetRun(true);
+    });
   });
   retryBtn.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -2977,37 +3375,17 @@
       gameState, simTime, survivalTime, deathReason, deathCardShown,
       boy: { x: boy.x, y: boy.y, z: boy.z, vy: boy.vy, hopCount: boy.hopCount, lastLaunchClass: boy.lastLaunchClass },
       activeButts: activeButts.size,
-      wetButts: [...activeButts.values()].filter(b => b.wetTimer > 0 || isButtHazard(b)).length,
+      wetButts: [...activeButts.values()].filter(isButtHazard).length,
       camMode: CAM_MODES[camModeIdx].label
     };
   };
   window.__washDebug = function () {
     const now = sampleReachableButts();
-    const patches = [];
-    for (let i = 0; i < washPatches.length; i++) {
-      const p = washPatches[i];
-      if (!p.active) continue;
-      patches.push({
-        cx: +p.cx.toFixed(2),
-        cz: +p.cz.toFixed(2),
-        amp: +p.amp.toFixed(3),
-        rx: +(1 / p.invRx).toFixed(2),
-        rz: +(1 / p.invRz).toFixed(2),
-        seed: +p.seed.toFixed(3),
-        warp: +p.warp.toFixed(3),
-        age: +p.age.toFixed(3),
-        lifeDur: +p.lifeDur.toFixed(3),
-        phase: +peakPhase(p).toFixed(3),
-        boundR: +p.boundR.toFixed(2),
-        soaked: p.hitSet.size
-      });
-    }
     const hops = washHopAccum.hops;
     const pred = predictLanding();
     const landB = findButtUnder(pred.px, pred.pz, LAND_MAGNET);
     const landing = landB ? {
       key: landB.key,
-      wetTimer: +landB.wetTimer.toFixed(3),
       washed: isButtWashed(landB),
       hazard: isButtHazard(landB),
       cover: +peakCover(landB.x, landB.z).toFixed(3),
@@ -3021,7 +3399,7 @@
       deathReason,
       landing,
       boy: { x: boy.x, z: boy.z, hopCount: boy.hopCount, lastLaunchClass: boy.lastLaunchClass },
-      patches,
+      sea: { calm: +seaState.w.toFixed(3), x: +seaState.x.toFixed(2), z: +seaState.y.toFixed(2), t: +seaState.z.toFixed(2) },
       reachableNow: {
         total: now.total,
         wet: now.wet,
@@ -3085,10 +3463,16 @@
     preloadMusicBuffers();
     // Attempt title song playback (silently ignored on iOS until first tap)
     playSongClip(false);
-    refreshSharedScores().then(() => {
+    refreshSharedScores().then(() => refreshSharedPlayers()).then(() => flushPendingPlayers()).then(() => {
       bestTime = playerBest(currentPlayerName);
       updateHudTexts();
       renderBoards();
+      if (gameState !== "title") {
+        renderPlayerWheel(true);
+        return;
+      }
+      renderPlayerWheel(wheelInteracted);
+      if (wheelInteracted) scrollWheelToName(currentPlayerName, true);
     });
   }
   window.__sceneReady = true;
