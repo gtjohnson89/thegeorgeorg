@@ -411,12 +411,12 @@
   // 1. MUSIC ASSETS (recorded loop + tag; title clip stays on #songClip)
   // =========================================================================
   // Loop: chanted "wet butt" only, bar-cut. Prefer MP3 (M4A has ~14.7ms encoder pad).
-  const LOOP_URLS = ["./wet-butt-loop.mp3", "./wet-butt-loop.m4a"];
+  const LOOP_URLS = ["./wet-butt-loop.mp3?v=pair-loop-2", "./wet-butt-loop.m4a?v=pair-loop-2"];
   const TAG_URLS = ["./wet-butt-tag.mp3", "./wet-butt-tag.m4a"];
-  // Exact loop length (428352 samples @ 48000 Hz). Tag: "Everybody's got a big wet butt"
-  const LOOP_DURATION = 8.924;
+  // Exact loop length (144717 samples @ 48000 Hz). Tag: "Everybody's got a big wet butt"
+  const LOOP_DURATION = 144717 / 48000;
   const TAG_DURATION = 3.072;
-  const LOOP_BAR_OFFSETS = [0, 1.554, 3.039, 4.599, 6.039, 7.489];
+  const LOOP_BAR_OFFSETS = [0.061, 1.575];
   const LOOP_FADE_SEC = 0.008;
 
   // =========================================================================
@@ -632,7 +632,7 @@
       const off = LOOP_BAR_OFFSETS[i];
       if (off > pos + 0.002) return ctxTime + (off - pos);
     }
-    return ctxTime + (LOOP_DURATION - pos);
+    return ctxTime + (LOOP_DURATION - pos + LOOP_BAR_OFFSETS[0]);
   }
 
   function startGameplayMusic() {
