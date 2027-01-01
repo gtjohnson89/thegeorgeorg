@@ -547,6 +547,7 @@
 
   let camY = -60;
   let maxCatY = 0;
+  let leftGround = false;
   let height = 0;
   let bonusScore = 0;
   let score = 0;
@@ -560,6 +561,13 @@
   let fish = null;
   let clouds = [];
   let hills = [];
+  let stars = [];
+  let birds = [];
+  let nebulaBlobs = [];
+  let asteroids = [];
+  let zoneGradCanvases = [];
+  let zoneLoopCanvases = [];
+  let beyondPlanets = [];
   let trail = [];
   let particles = [];
   let popups = [];
@@ -589,7 +597,70 @@
     return clamp(y / 1800, 0, 1);
   }
 
+  // Height-based background zones (heights in meters)
+  const ZONES = [
+    { name: 'earth',        start: 0,   colors: ['#9dd6ea', '#c2ebf3', '#d8f4f7'] },
+    { name: 'stratosphere', start: 70,  colors: ['#245da6', '#5ea2dc', '#a0d4ee'] },
+    { name: 'space',        start: 150, colors: ['#0a1228', '#162b58', '#2a5696'] },
+    { name: 'moon',         start: 230, colors: ['#090d1e', '#141b36', '#212b4d'] },
+    { name: 'mars',         start: 310, colors: ['#140d1d', '#2d1829', '#4f262a'] },
+    { name: 'saturn',       start: 390, colors: ['#0c0b22', '#1e1742', '#35235e'] },
+    { name: 'milky-way',    start: 470, colors: ['#0a0720', '#211347', '#133552'] },
+  ];
+  const BEYOND_GRADIENTS = [
+    ['#0b0622', '#2f1452', '#59235c'],
+    ['#061326', '#10324f', '#1c5461'],
+    ['#160824', '#381642', '#612548'],
+    ['#07141f', '#143347', '#264d59'],
+  ];
+
+  function currentZoneInfo(m) {
+    if (m < ZONES[ZONES.length - 1].start + 100) {
+      let idx = 0;
+      for (let i = 0; i < ZONES.length; i++) {
+        if (m >= ZONES[i].start) idx = i;
+      }
+      const next = ZONES[idx + 1];
+      let blend = 0;
+      if (next) {
+        const blendSpan = 28;
+        blend = clamp((m - (next.start - blendSpan)) / blendSpan, 0, 1);
+      } else {
+        const beyondStart = ZONES[ZONES.length - 1].start + 100;
+        blend = clamp((m - (beyondStart - 28)) / 28, 0, 1);
+      }
+      return { name: ZONES[idx].name, idx, blend, isBeyond: false, loopIdx: 0 };
+    }
+    const beyondM = m - (ZONES[ZONES.length - 1].start + 100);
+    const loopLen = 100;
+    const loopIdx = Math.floor(beyondM / loopLen) % BEYOND_GRADIENTS.length;
+    const localM = beyondM % loopLen;
+    const blend = clamp((localM - (loopLen - 28)) / 28, 0, 1);
+    return { name: 'beyond', idx: ZONES.length, blend, isBeyond: true, loopIdx };
+  }
+
+  function currentZoneName(m) {
+    return currentZoneInfo(m).name;
+  }
+
+  function makeGradCanvas(colors) {
+    const c = document.createElement('canvas');
+    c.width = 4;
+    c.height = 256;
+    const g = c.getContext('2d');
+    const gr = g.createLinearGradient(0, 0, 0, 256);
+    gr.addColorStop(0, colors[0]);
+    gr.addColorStop(0.55, colors[1]);
+    gr.addColorStop(1, colors[2]);
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 4, 256);
+    return c;
+  }
+
   function initScenery() {
+    zoneGradCanvases = ZONES.map((z) => makeGradCanvas(z.colors));
+    zoneLoopCanvases = BEYOND_GRADIENTS.map((cols) => makeGradCanvas(cols));
+
     clouds = [];
     for (let i = 0; i < 8; i++) {
       clouds.push({
@@ -610,6 +681,52 @@
         h: rand(90, 175),
         side: i % 2 === 0 ? -1 : 1,
         near: i % 3 === 0,
+      });
+    }
+    birds = [];
+    for (let i = 0; i < 4; i++) {
+      birds.push({
+        x: rand(0, VIEW_W),
+        y: rand(120, 560),
+        speed: rand(18, 34) * (i % 2 === 0 ? 1 : -1),
+        phase: rand(0, Math.PI * 2),
+      });
+    }
+    stars = [];
+    for (let i = 0; i < 68; i++) {
+      stars.push({
+        x: rand(6, VIEW_W - 6),
+        y: rand(0, VIEW_H),
+        r: rand(0.9, 2.5),
+        twinkle: rand(0, Math.PI * 2),
+        speed: rand(1.4, 3.2),
+        parallax: rand(0.04, 0.14),
+        color: i % 7 === 0 ? '#ffe8a8' : i % 9 === 0 ? '#b7e7ff' : '#ffffff',
+      });
+    }
+    nebulaBlobs = [
+      { x: 90,  y: 220, rx: 120, ry: 72, color: 'rgba(186, 104, 240, 0.20)' },
+      { x: 295, y: 310, rx: 130, ry: 78, color: 'rgba(72, 206, 224, 0.18)' },
+      { x: 165, y: 500, rx: 145, ry: 68, color: 'rgba(247, 136, 184, 0.16)' },
+      { x: 260, y: 660, rx: 110, ry: 64, color: 'rgba(128, 138, 255, 0.18)' },
+    ];
+    beyondPlanets = [
+      { x: 78,  r: 34, color: '#4fd1c5', stripe: '#2c9a92', ring: true,  ringCol: 'rgba(255,235,170,0.62)' },
+      { x: 318, r: 28, color: '#f59e8b', stripe: '#cc6f5c', ring: false, ringCol: '' },
+      { x: 102, r: 42, color: '#9ae6b4', stripe: '#5bb882', ring: true,  ringCol: 'rgba(210,245,255,0.55)' },
+      { x: 300, r: 32, color: '#b794f4', stripe: '#805ad5', ring: false, ringCol: '' },
+    ];
+    asteroids = [];
+    for (let i = 0; i < 9; i++) {
+      asteroids.push({
+        x: rand(18, VIEW_W - 18),
+        y: rand(0, VIEW_H),
+        rx: rand(7, 15),
+        ry: rand(5, 11),
+        rot: rand(0, Math.PI * 2),
+        spin: rand(-0.6, 0.6),
+        parallax: rand(0.12, 0.28),
+        color: i % 2 === 0 ? '#8c837c' : '#736c68',
       });
     }
   }
@@ -763,19 +880,21 @@
     spawnBranch(true);
     for (let i = 0; i < 14; i++) spawnBranch(false);
 
+    // Start on the ground at 0 m
     catX = TRUNK_X;
-    catY = 92;
-    catPrevY = 92;
+    catY = 0;
+    catPrevY = 0;
     catVx = 0;
-    catVy = BOUNCE_VY * 0.72;
+    catVy = startPlaying ? BOUNCE_VY : BOUNCE_VY * 0.68;
     catFacing = 1;
-    catSquash = 0;
+    catSquash = startPlaying ? -0.32 : 0;
     catSpin = 0;
     catTumbleVx = 0;
     knockedByDog = false;
 
     camY = -120;
     maxCatY = 0;
+    leftGround = false;
     height = 0;
     bonusScore = 0;
     score = 0;
@@ -1093,11 +1212,18 @@
     if (hitFlash > 0) hitFlash = Math.max(0, hitFlash - dt);
     if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
 
-    // Drift clouds gently
+    // Drift clouds & birds gently
     for (let i = 0; i < clouds.length; i++) {
       const c = clouds[i];
       c.x += c.speed * dt;
       if (c.x - c.w > VIEW_W + 20) c.x = -c.w;
+    }
+    for (let i = 0; i < birds.length; i++) {
+      const bd = birds[i];
+      bd.x += bd.speed * dt;
+      bd.phase += dt * 7;
+      if (bd.speed > 0 && bd.x > VIEW_W + 24) bd.x = -24;
+      if (bd.speed < 0 && bd.x < -24) bd.x = VIEW_W + 24;
     }
 
     // Decay branch bounce animation and advance collapse animation
@@ -1251,6 +1377,7 @@
             b.bounceAnim = 1;
             b.collapsed = true;
             b.collapseProgress = 0;
+            if (b.side !== 'both') leftGround = true;
             burstParticles(catX, b.y + 2, COL.leafHi, 6, 95);
             burstParticles(catX, b.y - 4, COL.branch, 6, 115);
             playTone(280, 560, 0.11, 'sine', 0.08);
@@ -1261,10 +1388,10 @@
       }
     }
 
-    // Update score / height
-    if (catY > maxCatY) {
+    // Update score / height (stays 0 m until the cat lands on its first branch above the ground)
+    if (leftGround && catY > maxCatY) {
       maxCatY = catY;
-      height = Math.floor(maxCatY / 10);
+      height = Math.max(0, Math.floor(maxCatY / 10));
       score = height + bonusScore;
     }
 
@@ -1306,60 +1433,646 @@
     ctx.closePath();
   }
 
-  function drawSkyAndScenery() {
-    const grad = ctx.createLinearGradient(0, 0, 0, VIEW_H);
-    grad.addColorStop(0, COL.skyTop);
-    grad.addColorStop(0.55, COL.skyMid);
-    grad.addColorStop(1, COL.skyBot);
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  function drawEarthGround() {
+    const gy = worldToScreenY(0);
+    if (gy > VIEW_H + 140 || gy < -180) return;
 
-    // Subtle distant pine triangles (matching mockup-A.png)
-    for (let i = 0; i < hills.length; i++) {
-      const h = hills[i];
-      const sy = ((h.y + camY * 0.14) % (VIEW_H + 260) + (VIEW_H + 260)) % (VIEW_H + 260) - 100;
-      ctx.fillStyle = h.near ? COL.hillNear : COL.hillFar;
-      ctx.globalAlpha = h.near ? 0.45 : 0.35;
+    // Rich dirt layer below ground
+    ctx.fillStyle = '#8b5e3c';
+    ctx.fillRect(0, gy + 12, VIEW_W, VIEW_H - gy + 140);
+
+    // Subtle dirt pebbles
+    ctx.fillStyle = '#734b2e';
+    for (let i = 0; i < 8; i++) {
+      const px = (i * 53 + 22) % (VIEW_W - 20) + 10;
+      const py = gy + 34 + (i % 3) * 22;
       ctx.beginPath();
-      ctx.moveTo(h.x, sy - h.h);
-      ctx.lineTo(h.x - h.w * 0.55, sy);
-      ctx.lineTo(h.x + h.w * 0.55, sy);
+      ctx.ellipse(px, py, 7 + (i % 3) * 2, 4.5, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Lush rolling green grass strip
+    ctx.fillStyle = '#6ec75a';
+    ctx.fillRect(0, gy, VIEW_W, 20);
+    ctx.fillStyle = '#85da70';
+    ctx.fillRect(0, gy, VIEW_W, 6);
+
+    // Cute tiny grass tufts & little flowers along the meadow
+    ctx.fillStyle = '#5bb048';
+    for (let i = 0; i < 12; i++) {
+      const gx = (i * 37 + 12) % VIEW_W;
+      ctx.beginPath();
+      ctx.moveTo(gx, gy + 2);
+      ctx.lineTo(gx - 5, gy - 8);
+      ctx.lineTo(gx + 2, gy + 2);
+      ctx.lineTo(gx + 7, gy - 7);
+      ctx.lineTo(gx + 6, gy + 2);
+      ctx.fill();
+    }
+    const flowerCols = ['#fff2a6', '#ffd1dc', '#ffffff'];
+    for (let i = 0; i < 5; i++) {
+      const fx = i * 82 + 24;
+      if (Math.abs(fx - TRUNK_X) < 38) continue;
+      ctx.fillStyle = flowerCols[i % flowerCols.length];
+      ctx.beginPath();
+      ctx.arc(fx, gy - 3, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawZoneAlpha(m, start, peakStart, peakEnd, end) {
+    if (m <= start || m >= end) return 0;
+    if (m < peakStart) return clamp((m - start) / Math.max(1, peakStart - start), 0, 1);
+    if (m > peakEnd) return clamp((end - m) / Math.max(1, end - peakEnd), 0, 1);
+    return 1;
+  }
+
+  function drawSkyAndScenery() {
+    const viewM = Math.max(0, (camY + VIEW_H * 0.44) / 10);
+    const zi = currentZoneInfo(viewM);
+
+    // Blit cached gradient canvas (zero createLinearGradient per frame!)
+    if (!zi.isBeyond) {
+      const curCanvas = zoneGradCanvases[zi.idx];
+      if (curCanvas) ctx.drawImage(curCanvas, 0, 0, VIEW_W, VIEW_H);
+      if (zi.blend > 0.001) {
+        const nextCanvas = zi.idx + 1 < zoneGradCanvases.length
+          ? zoneGradCanvases[zi.idx + 1]
+          : zoneLoopCanvases[0];
+        if (nextCanvas) {
+          ctx.globalAlpha = zi.blend;
+          ctx.drawImage(nextCanvas, 0, 0, VIEW_W, VIEW_H);
+          ctx.globalAlpha = 1;
+        }
+      }
+    } else {
+      const curCanvas = zoneLoopCanvases[zi.loopIdx];
+      const nextCanvas = zoneLoopCanvases[(zi.loopIdx + 1) % zoneLoopCanvases.length];
+      if (curCanvas) ctx.drawImage(curCanvas, 0, 0, VIEW_W, VIEW_H);
+      if (zi.blend > 0.001 && nextCanvas) {
+        ctx.globalAlpha = zi.blend;
+        ctx.drawImage(nextCanvas, 0, 0, VIEW_W, VIEW_H);
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    // 1. Twinkling stars (fade in through stratosphere -> full in space & beyond)
+    const starAlpha = clamp((viewM - 85) / 65, 0, 1);
+    if (starAlpha > 0.01) {
+      for (let i = 0; i < stars.length; i++) {
+        const s = stars[i];
+        const sy = ((s.y + camY * s.parallax) % (VIEW_H + 60) + (VIEW_H + 60)) % (VIEW_H + 60) - 30;
+        const tw = 0.55 + Math.sin(elapsed * s.speed + s.twinkle) * 0.45;
+        ctx.globalAlpha = starAlpha * tw;
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.arc(s.x, sy, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // 2. Milky Way galaxy band & colorful nebulae (470m+)
+    const galAlpha = clamp((viewM - 445) / 45, 0, 1);
+    if (galAlpha > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = galAlpha;
+      // Diagonal glowing Milky Way ribbon
+      ctx.save();
+      ctx.translate(VIEW_W * 0.5, VIEW_H * 0.45);
+      ctx.rotate(-0.42);
+      ctx.fillStyle = 'rgba(202, 168, 255, 0.14)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 340, 88, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(130, 224, 245, 0.13)';
+      ctx.beginPath();
+      ctx.ellipse(0, 8, 290, 46, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      for (let i = 0; i < nebulaBlobs.length; i++) {
+        const n = nebulaBlobs[i];
+        const ny = ((n.y + camY * 0.05) % (VIEW_H + 220) + (VIEW_H + 220)) % (VIEW_H + 220) - 110;
+        ctx.fillStyle = n.color;
+        ctx.beginPath();
+        ctx.ellipse(n.x, ny, n.rx, n.ry, 0.25, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // 3. Earth hills, clouds & little birds (0–110m)
+    const earthSkyAlpha = clamp(1 - (viewM - 55) / 55, 0, 1);
+    if (earthSkyAlpha > 0.01) {
+      ctx.globalAlpha = earthSkyAlpha * 0.38;
+      for (let i = 0; i < hills.length; i++) {
+        const h = hills[i];
+        const sy = ((h.y + camY * 0.14) % (VIEW_H + 260) + (VIEW_H + 260)) % (VIEW_H + 260) - 100;
+        ctx.fillStyle = h.near ? COL.hillNear : COL.hillFar;
+        ctx.beginPath();
+        ctx.moveTo(h.x, sy - h.h);
+        ctx.lineTo(h.x - h.w * 0.55, sy);
+        ctx.lineTo(h.x + h.w * 0.55, sy);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.globalAlpha = earthSkyAlpha;
+      // Little cartoon birds flapping across sky
+      ctx.strokeStyle = '#3b4f5a';
+      ctx.lineWidth = 2;
+      ctx.lineCap = 'round';
+      for (let i = 0; i < birds.length; i++) {
+        const bd = birds[i];
+        const by = bd.y + camY * 0.08 + Math.sin(elapsed * 2 + bd.phase) * 8;
+        if (by < -20 || by > VIEW_H + 20) continue;
+        const wing = Math.sin(bd.phase) * 5;
+        ctx.beginPath();
+        ctx.moveTo(bd.x - 9, by - wing);
+        ctx.quadraticCurveTo(bd.x - 4, by - 4, bd.x, by);
+        ctx.quadraticCurveTo(bd.x + 4, by - 4, bd.x + 9, by - wing);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // Clouds (fade out into stratosphere)
+    const cloudAlpha = clamp(1 - (viewM - 85) / 55, 0, 1);
+    if (cloudAlpha > 0.01) {
+      ctx.globalAlpha = cloudAlpha * (viewM > 60 ? 0.72 : 1);
+      for (let i = 0; i < clouds.length; i++) {
+        const c = clouds[i];
+        const sy = ((c.y + camY * c.parallax) % (VIEW_H + 140) + (VIEW_H + 140)) % (VIEW_H + 140) - 70;
+        ctx.fillStyle = COL.cloud;
+        ctx.beginPath();
+        ctx.ellipse(c.x, sy, c.w * 0.48, c.h * 0.44, 0, 0, Math.PI * 2);
+        ctx.ellipse(c.x - c.w * 0.25, sy + 5, c.w * 0.28, c.h * 0.34, 0, 0, Math.PI * 2);
+        ctx.ellipse(c.x + c.w * 0.24, sy + 6, c.w * 0.30, c.h * 0.32, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // 4. Stratosphere: cute hot-air balloon & little propeller plane (55–165m)
+    const stratoAlpha = drawZoneAlpha(viewM, 52, 82, 130, 168);
+    if (stratoAlpha > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = stratoAlpha;
+      // Hot-air balloon drifting on the left
+      const bx = 74 + Math.sin(elapsed * 0.45) * 14;
+      const by = 290 + Math.cos(elapsed * 0.7) * 12;
+      ctx.strokeStyle = '#3b2416';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(bx - 7, by + 22); ctx.lineTo(bx - 5, by + 34);
+      ctx.moveTo(bx + 7, by + 22); ctx.lineTo(bx + 5, by + 34);
+      ctx.stroke();
+      ctx.fillStyle = '#a87148';
+      drawRoundRect(bx - 8, by + 32, 16, 12, 3);
+      ctx.fill();
+      ctx.fillStyle = '#f26b5e';
+      ctx.beginPath();
+      ctx.arc(bx, by, 24, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f7d959';
+      ctx.beginPath();
+      ctx.ellipse(bx, by, 10, 24, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Tiny cartoon airplane flying across right side
+      const px = ((elapsed * 32) % (VIEW_W + 90)) - 45;
+      const py = 185 + Math.sin(elapsed * 1.6) * 5;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.ellipse(px, py, 16, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#e45e52';
+      ctx.beginPath();
+      ctx.moveTo(px - 12, py - 2);
+      ctx.lineTo(px - 18, py - 11);
+      ctx.lineTo(px - 6, py - 2);
       ctx.closePath();
       ctx.fill();
+      ctx.fillRect(px - 4, py - 1, 10, 8);
+      ctx.restore();
     }
-    ctx.globalAlpha = 1;
 
-    // Puffy cartoon clouds
-    for (let i = 0; i < clouds.length; i++) {
-      const c = clouds[i];
-      const sy = ((c.y + camY * c.parallax) % (VIEW_H + 140) + (VIEW_H + 140)) % (VIEW_H + 140) - 70;
-      ctx.fillStyle = COL.cloud;
+    // 5. Outer space: curved Earth horizon glowing below (130–245m)
+    const curveAlpha = drawZoneAlpha(viewM, 128, 155, 195, 245);
+    if (curveAlpha > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = curveAlpha;
+      const drop = Math.max(0, (viewM - 155) * 3.1);
+      const ey = VIEW_H + 300 + drop;
+      // Soft atmospheric halo
+      ctx.fillStyle = 'rgba(92, 185, 255, 0.28)';
       ctx.beginPath();
-      ctx.ellipse(c.x, sy, c.w * 0.48, c.h * 0.44, 0, 0, Math.PI * 2);
-      ctx.ellipse(c.x - c.w * 0.25, sy + 5, c.w * 0.28, c.h * 0.34, 0, 0, Math.PI * 2);
-      ctx.ellipse(c.x + c.w * 0.24, sy + 6, c.w * 0.30, c.h * 0.32, 0, 0, Math.PI * 2);
+      ctx.arc(VIEW_W * 0.5, ey, 438, 0, Math.PI * 2);
       ctx.fill();
+      // Ocean curve
+      ctx.fillStyle = '#2d8bd6';
+      ctx.beginPath();
+      ctx.arc(VIEW_W * 0.5, ey, 420, 0, Math.PI * 2);
+      ctx.fill();
+      // Green continent blob
+      ctx.fillStyle = '#6ec75a';
+      ctx.beginPath();
+      ctx.ellipse(VIEW_W * 0.34, ey - 372, 62, 24, -0.18, 0, Math.PI * 2);
+      ctx.ellipse(VIEW_W * 0.68, ey - 365, 50, 18, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
+
+    // 6. The Moon (205–325m)
+    const moonAlpha = drawZoneAlpha(viewM, 205, 238, 285, 325);
+    if (moonAlpha > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = moonAlpha;
+      const mx = 304;
+      const my = 240 + (viewM - 255) * 0.5;
+      ctx.fillStyle = 'rgba(235, 238, 255, 0.16)';
+      ctx.beginPath();
+      ctx.arc(mx, my, 58, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#dfe3ee';
+      ctx.beginPath();
+      ctx.arc(mx, my, 46, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#b9c0d1';
+      ctx.beginPath();
+      ctx.arc(mx - 14, my - 10, 9, 0, Math.PI * 2);
+      ctx.arc(mx + 15, my + 8, 12, 0, Math.PI * 2);
+      ctx.arc(mx - 4, my + 20, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 6b. Cute Satellite (135–240m)
+    const satellAlpha = drawZoneAlpha(viewM, 135, 160, 210, 240);
+    if (satellAlpha > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = satellAlpha;
+      const sx = 64 + Math.sin(elapsed * 0.55) * 18;
+      const sy = 175 + Math.cos(elapsed * 0.8) * 10;
+      ctx.translate(sx, sy);
+      ctx.rotate(-0.22);
+      // Solar wings
+      ctx.fillStyle = '#3b82d6';
+      ctx.fillRect(-34, -6, 22, 12);
+      ctx.fillRect(12, -6, 22, 12);
+      ctx.strokeStyle = '#99ccff';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(-34, -6, 22, 12);
+      ctx.strokeRect(12, -6, 22, 12);
+      // Body
+      ctx.fillStyle = '#e5e9f0';
+      drawRoundRect(-10, -8, 20, 16, 4);
+      ctx.fill();
+      // Antenna & blinking red dot
+      ctx.strokeStyle = '#cfd6e2';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, -8); ctx.lineTo(0, -18);
+      ctx.stroke();
+      ctx.fillStyle = Math.sin(elapsed * 6) > 0 ? '#ff6b6b' : '#7a2c2c';
+      ctx.beginPath();
+      ctx.arc(0, -19, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 6c. Space Station (195–290m)
+    const issAlpha = drawZoneAlpha(viewM, 195, 222, 265, 290);
+    if (issAlpha > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = issAlpha;
+      const ix = 78 + Math.sin(elapsed * 0.35) * 14;
+      const iy = 335 + (viewM - 240) * 0.35;
+      ctx.translate(ix, iy);
+      ctx.rotate(0.14);
+      // Solar arrays
+      ctx.fillStyle = '#d4a34a';
+      ctx.fillRect(-42, -16, 12, 32);
+      ctx.fillRect(-26, -16, 10, 32);
+      ctx.fillRect(16, -16, 10, 32);
+      ctx.fillRect(30, -16, 12, 32);
+      // Central truss
+      ctx.fillStyle = '#c8d0dc';
+      ctx.fillRect(-46, -2.5, 92, 5);
+      // Cylindrical module
+      ctx.fillStyle = '#f2f5fa';
+      drawRoundRect(-12, -8, 24, 16, 6);
+      ctx.fill();
+      ctx.fillStyle = '#6ec7ff';
+      ctx.beginPath();
+      ctx.arc(4, 0, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 6d. Tumbling Asteroid Belt (275–430m)
+    const astAlpha = drawZoneAlpha(viewM, 275, 310, 390, 430);
+    if (astAlpha > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = astAlpha * 0.85;
+      for (let i = 0; i < asteroids.length; i++) {
+        const a = asteroids[i];
+        const ay = ((a.y + camY * a.parallax) % (VIEW_H + 80) + (VIEW_H + 80)) % (VIEW_H + 80) - 40;
+        ctx.save();
+        ctx.translate(a.x, ay);
+        ctx.rotate(a.rot + elapsed * a.spin);
+        ctx.fillStyle = a.color;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, a.rx, a.ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#5c5550';
+        ctx.beginPath();
+        ctx.arc(-a.rx * 0.3, -a.ry * 0.2, Math.max(2, a.ry * 0.28), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    // 6e. Playful Comet streaking periodically across space (210m+)
+    if (viewM >= 210) {
+      const cycle = (elapsed * 0.22) % 1;
+      if (cycle < 0.55) {
+        const t = cycle / 0.55;
+        const cx = VIEW_W + 40 - t * (VIEW_W + 140);
+        const cy = 90 + t * 230;
+        const cAlpha = Math.sin(t * Math.PI) * clamp((viewM - 210) / 40, 0, 1);
+        ctx.save();
+        ctx.globalAlpha = cAlpha * 0.9;
+        // Glowing icy tail
+        ctx.fillStyle = 'rgba(130, 232, 255, 0.32)';
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - 6);
+        ctx.lineTo(cx + 68, cy - 36);
+        ctx.lineTo(cx + 60, cy - 16);
+        ctx.lineTo(cx, cy + 6);
+        ctx.closePath();
+        ctx.fill();
+        // Head
+        ctx.fillStyle = '#e8fbff';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // 7. Mars (285–405m)
+    const marsAlpha = drawZoneAlpha(viewM, 285, 318, 365, 405);
+    if (marsAlpha > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = marsAlpha;
+      const mx = 86;
+      const my = 250 + (viewM - 335) * 0.5;
+      ctx.fillStyle = 'rgba(240, 120, 86, 0.18)';
+      ctx.beginPath();
+      ctx.arc(mx, my, 56, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#e06d4f';
+      ctx.beginPath();
+      ctx.arc(mx, my, 44, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#b84c35';
+      ctx.beginPath();
+      ctx.ellipse(mx - 10, my - 6, 14, 8, -0.2, 0, Math.PI * 2);
+      ctx.ellipse(mx + 14, my + 12, 11, 7, 0.3, 0, Math.PI * 2);
+      ctx.fill();
+      // Tiny orbiting Phobos
+      const ox = mx + Math.cos(elapsed * 0.9) * 60;
+      const oy = my + Math.sin(elapsed * 0.9) * 18;
+      ctx.fillStyle = '#c4b8ad';
+      ctx.beginPath();
+      ctx.arc(ox, oy, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 7b. Jupiter with stripes & Great Red Spot (340–445m)
+    const jupAlpha = drawZoneAlpha(viewM, 340, 370, 412, 445);
+    if (jupAlpha > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = jupAlpha;
+      const jx = 84;
+      const jy = 520 + (viewM - 390) * 0.35;
+      ctx.fillStyle = 'rgba(235, 198, 152, 0.15)';
+      ctx.beginPath();
+      ctx.arc(jx, jy, 60, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#e0b384';
+      ctx.beginPath();
+      ctx.arc(jx, jy, 48, 0, Math.PI * 2);
+      ctx.fill();
+      // Clip stripes inside Jupiter circle
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(jx, jy, 48, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.fillStyle = '#c9885b';
+      ctx.fillRect(jx - 50, jy - 26, 100, 10);
+      ctx.fillRect(jx - 50, jy - 2, 100, 12);
+      ctx.fillStyle = '#f2dac0';
+      ctx.fillRect(jx - 50, jy - 14, 100, 8);
+      ctx.fillRect(jx - 50, jy + 18, 100, 9);
+      // Great Red Spot
+      ctx.fillStyle = '#d4664d';
+      ctx.beginPath();
+      ctx.ellipse(jx + 14, jy + 10, 13, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      ctx.restore();
+    }
+
+    // 8. Saturn with tilted rings (365–485m)
+    const satAlpha = drawZoneAlpha(viewM, 365, 398, 445, 485);
+    if (satAlpha > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = satAlpha;
+      const sx = 300;
+      const sy = 255 + (viewM - 415) * 0.45;
+      ctx.translate(sx, sy);
+      ctx.rotate(-0.26);
+      // Back ring
+      ctx.strokeStyle = 'rgba(245, 222, 168, 0.72)';
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 74, 17, 0, Math.PI, Math.PI * 2);
+      ctx.stroke();
+      // Planet body
+      ctx.fillStyle = '#e8c47a';
+      ctx.beginPath();
+      ctx.arc(0, 0, 38, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#cfa35a';
+      ctx.fillRect(-35, -10, 70, 7);
+      ctx.fillRect(-33, 8, 66, 6);
+      // Front ring
+      ctx.strokeStyle = 'rgba(255, 236, 186, 0.85)';
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 74, 17, 0, 0, Math.PI);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 8b. Cute Cartoon UFO bobbing across Saturn & beyond (420m+)
+    if (viewM >= 420) {
+      const ufoCycle = (viewM - 420) % 180;
+      const ufoAlpha = drawZoneAlpha(ufoCycle, 10, 35, 110, 140);
+      if (ufoAlpha > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = ufoAlpha;
+        const ux = 80 + Math.sin(elapsed * 0.85) * 34;
+        const uy = 210 + Math.cos(elapsed * 1.4) * 14;
+        // Soft tractor beam
+        ctx.fillStyle = 'rgba(138, 255, 198, 0.14)';
+        ctx.beginPath();
+        ctx.moveTo(ux - 10, uy + 8);
+        ctx.lineTo(ux - 26, uy + 52);
+        ctx.lineTo(ux + 26, uy + 52);
+        ctx.lineTo(ux + 10, uy + 8);
+        ctx.closePath();
+        ctx.fill();
+        // Glass dome
+        ctx.fillStyle = 'rgba(162, 232, 255, 0.85)';
+        ctx.beginPath();
+        ctx.arc(ux, uy - 2, 13, Math.PI, Math.PI * 2);
+        ctx.fill();
+        // Saucer body
+        ctx.fillStyle = '#c5cdd9';
+        ctx.beginPath();
+        ctx.ellipse(ux, uy + 2, 26, 8.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Blinking rainbow lights
+        const lightCols = ['#ff7a90', '#ffe066', '#6ef7a7'];
+        for (let i = -1; i <= 1; i++) {
+          ctx.fillStyle = lightCols[(i + 1 + Math.floor(elapsed * 4)) % 3];
+          ctx.beginPath();
+          ctx.arc(ux + i * 11, uy + 3, 2.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
+    // 8c. Playful Black Hole vortex (495m+, repeats every 240m in beyond)
+    if (viewM >= 495) {
+      const bhCycle = (viewM - 495) % 240;
+      const bhAlpha = drawZoneAlpha(bhCycle, 0, 28, 86, 120);
+      if (bhAlpha > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = bhAlpha;
+        const bx = 304;
+        const by = 430 + (bhCycle - 55) * 0.6;
+        ctx.translate(bx, by);
+        ctx.rotate(elapsed * 0.45);
+        // Swirling accretion rings
+        ctx.strokeStyle = 'rgba(182, 122, 255, 0.55)';
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 46, 16, 0.2, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(255, 198, 112, 0.72)';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 34, 12, -0.35, 0, Math.PI * 2);
+        ctx.stroke();
+        // Dark center void
+        ctx.fillStyle = '#07040e';
+        ctx.beginPath();
+        ctx.arc(0, 0, 20, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // 9. Beyond the Milky Way: endless colorful alien planets & spiral galaxies (530m+)
+    if (viewM >= 530) {
+      const bm = viewM - 530;
+      const pIdx = Math.floor(bm / 90) % beyondPlanets.length;
+      const local = (bm % 90) / 90;
+      const pAlpha = Math.sin(local * Math.PI);
+      const bp = beyondPlanets[pIdx];
+      const py = 120 + local * 380;
+      ctx.save();
+      ctx.globalAlpha = pAlpha * 0.92;
+      ctx.translate(bp.x, py);
+      if (bp.ring) {
+        ctx.rotate(-0.24);
+        ctx.strokeStyle = bp.ringCol;
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, bp.r * 1.8, bp.r * 0.42, 0, Math.PI, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.fillStyle = bp.color;
+      ctx.beginPath();
+      ctx.arc(0, 0, bp.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = bp.stripe;
+      ctx.beginPath();
+      ctx.ellipse(0, bp.r * 0.15, bp.r * 0.9, bp.r * 0.22, 0, 0, Math.PI * 2);
+      ctx.fill();
+      if (bp.ring) {
+        ctx.strokeStyle = bp.ringCol;
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, bp.r * 1.8, bp.r * 0.42, 0, 0, Math.PI);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Distant pastel spiral galaxy on opposite side
+      const gx = bp.x < VIEW_W * 0.5 ? 305 : 85;
+      const gy = 540 - local * 220;
+      ctx.save();
+      ctx.globalAlpha = pAlpha * 0.58;
+      ctx.translate(gx, gy);
+      ctx.rotate(elapsed * 0.25 - 0.35);
+      ctx.fillStyle = 'rgba(255, 226, 252, 0.55)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 34, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(130, 228, 255, 0.45)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 26, 8, Math.PI * 0.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fff5fa';
+      ctx.beginPath();
+      ctx.arc(0, 0, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Ground meadow & dirt at Earth base
+    drawEarthGround();
   }
 
   function drawTrunk() {
     const left = TRUNK_X - TRUNK_HW;
     const right = TRUNK_X + TRUNK_HW;
+    const trunkBottom = Math.min(VIEW_H, Math.max(0, worldToScreenY(0) + 12));
+    if (trunkBottom <= 0) return;
+
     ctx.fillStyle = COL.trunk;
-    ctx.fillRect(left, 0, TRUNK_HW * 2, VIEW_H);
+    ctx.fillRect(left, 0, TRUNK_HW * 2, trunkBottom);
 
     // Subtle right shade strip
     ctx.fillStyle = COL.trunkShade;
-    ctx.fillRect(right - 10, 0, 10, VIEW_H);
+    ctx.fillRect(right - 10, 0, 10, trunkBottom);
 
     // Vertical outlines
     ctx.strokeStyle = COL.trunkDark;
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.moveTo(left, 0);
-    ctx.lineTo(left, VIEW_H);
+    ctx.lineTo(left, trunkBottom);
     ctx.moveTo(right, 0);
-    ctx.lineTo(right, VIEW_H);
+    ctx.lineTo(right, trunkBottom);
     ctx.stroke();
 
     // Scrolling subtle bark lines
@@ -1368,12 +2081,12 @@
     ctx.lineWidth = 1.6;
     const spacing = 64;
     const offset = ((camY % spacing) + spacing) % spacing;
-    for (let y = -spacing + offset; y < VIEW_H + spacing; y += spacing) {
+    for (let y = -spacing + offset; y < trunkBottom; y += spacing) {
       const idx = Math.floor((y - offset - camY) / spacing);
       const bx = TRUNK_X + ((idx * 17) % 24) - 12;
       ctx.beginPath();
       ctx.moveTo(bx, y);
-      ctx.lineTo(bx + ((idx % 2 === 0) ? 2 : -2), y + 26);
+      ctx.lineTo(bx + ((idx % 2 === 0) ? 2 : -2), Math.min(trunkBottom, y + 26));
       ctx.stroke();
     }
     ctx.globalAlpha = 1;
@@ -2129,6 +2842,7 @@
       catVy,
       camY,
       height,
+      zone: currentZoneName(height),
       score,
       best,
       dogs: dogs.map((d) => ({
@@ -2173,6 +2887,38 @@
       catVy = -60;
       targetDeltaX = 0;
       return { found: true, x: bestDog.x, y: bestDog.branch.y };
+    },
+    debugSetHeight: (meters) => {
+      const m = Math.max(0, Number(meters) || 0);
+      const targetY = m * 10;
+      branches = [];
+      dogs = [];
+      trail = [];
+      fish = null;
+      catX = TRUNK_X;
+      catY = targetY;
+      catPrevY = targetY;
+      catVx = 0;
+      catVy = BOUNCE_VY * 0.55;
+      maxCatY = targetY;
+      leftGround = targetY > 0;
+      height = Math.floor(targetY / 10);
+      score = height + bonusScore;
+      camY = targetY === 0 ? -120 : targetY - VIEW_H * 0.44;
+      if (targetY === 0) {
+        branchSeq = 0;
+        nextBranchY = 0;
+        spawnBranch(true);
+      } else {
+        // Generate normal staggered branches only (no floating ground platform above y=0)
+        branchSeq = 10;
+        nextBranchY = Math.max(108, targetY - 260);
+      }
+      while (nextBranchY < camY + VIEW_H + 320) {
+        spawnBranch(false);
+      }
+      syncBranchDogArrays();
+      return { height, zone: currentZoneName(height), catY, camY };
     },
   };
 
