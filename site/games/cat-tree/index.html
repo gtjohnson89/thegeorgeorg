@@ -1,0 +1,2761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Cat Tree</title>
+<meta property="og:title" content="Cat Tree">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://thegeorgeorg.org/games/cat-tree/">
+<meta property="og:image" content="https://thegeorgeorg.org/games/cat-tree/og.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://thegeorgeorg.org/games/cat-tree/og.jpg">
+<link rel="icon" href="data:,">
+<style>
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #b6e3ec;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    font-family: -apple-system, BlinkMacSystemFont, "Rounded Mplus 1c", "Trebuchet MS", sans-serif;
+  }
+  #wrap {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #a5d8e4;
+    overflow: hidden;
+  }
+  canvas {
+    display: block;
+    touch-action: none;
+    background: #bce7f0;
+  }
+
+  /* Cartoon DOM overlays (player picker + confirm) */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(59, 36, 22, 0.22);
+    touch-action: none;
+  }
+  .overlay.hidden {
+    display: none;
+  }
+  .card {
+    width: min(358px, 94vw);
+    background: #fffaf0;
+    border: 3.5px solid #3b2416;
+    border-radius: 26px;
+    padding: 16px 16px 15px;
+    box-shadow: 0 8px 0 rgba(59, 36, 22, 0.22);
+    text-align: center;
+    color: #3b2416;
+    pointer-events: auto;
+  }
+  .game-title {
+    margin: 0 0 8px;
+    font-size: 36px;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    line-height: 1.05;
+    color: #3b2416;
+  }
+  .player-picker {
+    margin: 0 0 6px;
+    pointer-events: auto;
+    --wheel-row: 38px;
+    --wheel-pad-x: 10px;
+    --wheel-check: 20px;
+    --wheel-col-best: 48px;
+    --wheel-col-played: 80px;
+    --wheel-col-gap: 6px;
+  }
+  .player-label {
+    font-size: 19px;
+    font-weight: 900;
+    color: #3b2416;
+    margin: 0 0 8px;
+    line-height: 1.15;
+  }
+  .player-wheel-cols {
+    display: grid;
+    grid-template-columns: var(--wheel-check) minmax(0, 1fr) var(--wheel-col-best) var(--wheel-col-played);
+    gap: var(--wheel-col-gap);
+    padding: 0 calc(var(--wheel-pad-x) + 1.5px) 4px;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: #96775e;
+    text-align: left;
+  }
+  .player-wheel-cols span:nth-child(2) { color: #6e4f38; }
+  .player-wheel-cols span:nth-child(3),
+  .player-wheel-cols span:nth-child(4) {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .player-wheel-shell {
+    position: relative;
+    height: calc(var(--wheel-row) * 5);
+    margin: 0 0 8px;
+    border-radius: 16px;
+    background: #f5ebd4;
+    border: 2px solid #c9a982;
+    overflow: hidden;
+  }
+  .player-wheel-highlight {
+    position: absolute;
+    left: 5px;
+    right: 5px;
+    top: 50%;
+    height: var(--wheel-row);
+    margin-top: calc(var(--wheel-row) / -2);
+    border-radius: 11px;
+    background: rgba(110, 199, 90, 0.24);
+    border: 2.5px solid #4fa63d;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.45), 0 2px 6px rgba(72, 153, 55, 0.22);
+    pointer-events: none;
+    z-index: 1;
+  }
+  .player-wheel-fade {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 20px;
+    pointer-events: none;
+    z-index: 3;
+  }
+  .player-wheel-fade.top {
+    top: 0;
+    background: linear-gradient(to bottom, #f5ebd4 0%, rgba(245,235,212,0) 100%);
+  }
+  .player-wheel-fade.bot {
+    bottom: 0;
+    background: linear-gradient(to top, #f5ebd4 0%, rgba(245,235,212,0) 100%);
+  }
+  #playerWheel {
+    height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    overscroll-behavior: contain;
+    scroll-snap-type: y mandatory;
+    pointer-events: auto;
+    position: relative;
+    z-index: 2;
+    scrollbar-width: none;
+  }
+  #playerWheel::-webkit-scrollbar { display: none; }
+  .player-wheel-pad {
+    height: calc(var(--wheel-row) * 2);
+    flex-shrink: 0;
+    pointer-events: none;
+  }
+  .player-row {
+    height: var(--wheel-row);
+    scroll-snap-align: center;
+    scroll-snap-stop: always;
+    display: grid;
+    grid-template-columns: var(--wheel-check) minmax(0, 1fr) var(--wheel-col-best) var(--wheel-col-played);
+    gap: var(--wheel-col-gap);
+    align-items: center;
+    padding: 0 var(--wheel-pad-x);
+    font-weight: 800;
+    color: #3b2416;
+    cursor: pointer;
+    transform-origin: center center;
+    will-change: transform, opacity;
+  }
+  .player-row.is-selected { color: #2b5d1f; }
+  .player-row-check {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    font-weight: 900;
+    color: #4fa63d;
+    line-height: 1;
+  }
+  .player-row.is-selected .player-row-check::before { content: "✓"; }
+  .player-row-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: left;
+    font-size: 15px;
+    min-width: 0;
+  }
+  .player-row.is-selected .player-row-name {
+    font-weight: 900;
+    color: #2b5d1f;
+  }
+  .player-row-best,
+  .player-row-played {
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    text-align: right;
+    color: #8a6d56;
+    font-weight: 700;
+  }
+  .player-row.is-selected .player-row-best,
+  .player-row.is-selected .player-row-played {
+    color: #546e48;
+  }
+  .player-other-row {
+    display: flex;
+    gap: 6px;
+    align-items: stretch;
+  }
+  #playerOther {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+    min-height: 44px;
+    border-radius: 12px;
+    border: 2px solid #c9a982;
+    background: #fff;
+    color: #3b2416;
+    font-size: 16px;
+    font-weight: 700;
+    padding: 10px 12px;
+    outline: none;
+    -webkit-appearance: none;
+    appearance: none;
+    user-select: text;
+    -webkit-user-select: text;
+    touch-action: manipulation;
+  }
+  #playerOther:focus { border-color: #6ec75a; }
+  .player-add-btn {
+    flex: 0 0 auto;
+    min-width: 64px;
+    min-height: 44px;
+    border-radius: 12px;
+    border: 2.5px solid #3b2416;
+    background: #f79a3e;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+    padding: 0 14px;
+    box-shadow: 0 3px 0 #c96e1c;
+    touch-action: manipulation;
+  }
+  .player-add-btn:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 #c96e1c;
+  }
+  #playerOtherMsg {
+    min-height: 15px;
+    margin: 4px 2px 0;
+    font-size: 12px;
+    font-weight: 700;
+    color: #c9473a;
+    text-align: left;
+    line-height: 1.25;
+  }
+  #playerOtherMsg:empty { margin: 0; min-height: 0; }
+  .playing-as {
+    margin: 8px 2px 10px;
+    font-size: 16px;
+    font-weight: 900;
+    color: #3f8730;
+    line-height: 1.2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .play-btn {
+    width: 100%;
+    min-height: 54px;
+    border-radius: 27px;
+    border: 3px solid #3b2416;
+    background: #6ec75a;
+    color: #fff;
+    font-size: 21px;
+    font-weight: 900;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    box-shadow: 0 5px 0 #489937;
+    touch-action: manipulation;
+  }
+  .play-btn:active {
+    transform: translateY(3px);
+    box-shadow: 0 2px 0 #489937;
+  }
+  .confirm-title {
+    margin: 6px 0 18px;
+    font-size: 24px;
+    font-weight: 900;
+    line-height: 1.25;
+    color: #3b2416;
+    word-break: break-word;
+  }
+  .confirm-actions {
+    display: flex;
+    gap: 10px;
+  }
+  .back-btn {
+    flex: 0 0 auto;
+    min-width: 104px;
+    min-height: 54px;
+    border-radius: 27px;
+    border: 3px solid #3b2416;
+    background: #f5ebd4;
+    color: #3b2416;
+    font-size: 18px;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 5px 0 #c9a982;
+    touch-action: manipulation;
+  }
+  .back-btn:active {
+    transform: translateY(3px);
+    box-shadow: 0 2px 0 #c9a982;
+  }
+  @media (max-height: 740px) {
+    .card { padding: 12px 14px 12px; }
+    .game-title { font-size: 30px; margin-bottom: 6px; }
+    .player-picker { --wheel-row: 33px; --wheel-pad-x: 8px; --wheel-col-played: 74px; }
+    .player-label { font-size: 17px; margin-bottom: 6px; }
+    .playing-as { margin: 6px 2px 8px; font-size: 15px; }
+    .play-btn, .back-btn { min-height: 48px; font-size: 18px; }
+  }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" aria-label="Cat Tree"></canvas>
+</div>
+
+<div class="overlay" id="titleOverlay">
+  <div class="card">
+    <h1 class="game-title">Cat Tree</h1>
+    <div class="player-picker" id="playerPicker">
+      <div class="player-label">Pick your player</div>
+      <div class="player-wheel-cols" id="playerWheelCols">
+        <span aria-hidden="true"></span><span>Name</span><span>Best</span><span>Last played</span>
+      </div>
+      <div class="player-wheel-shell">
+        <div class="player-wheel-highlight"></div>
+        <div id="playerWheel" role="listbox" aria-label="Players"></div>
+        <div class="player-wheel-fade top"></div>
+        <div class="player-wheel-fade bot"></div>
+      </div>
+      <div class="player-other-row">
+        <input id="playerOther" type="text" maxlength="20" inputmode="text" autocomplete="nickname" autocorrect="off" autocapitalize="words" spellcheck="false" placeholder="New player…" enterkeyhint="done">
+        <button class="player-add-btn" id="playerAddBtn" type="button">Add</button>
+      </div>
+      <div id="playerOtherMsg"></div>
+    </div>
+    <div class="playing-as" id="playingAsLine" aria-live="polite">Playing as: Walker</div>
+    <button class="play-btn" id="startBtn" type="button">Play</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="confirmOverlay">
+  <div class="card">
+    <h2 class="confirm-title" id="confirmText">Confirm you're playing as Walker</h2>
+    <div class="confirm-actions">
+      <button class="back-btn" id="confirmBackBtn" type="button">Back</button>
+      <button class="play-btn" id="confirmPlayBtn" type="button">Play</button>
+    </div>
+  </div>
+</div>
+<script>
+(() => {
+  'use strict';
+
+  // Logical portrait dimensions
+  const VIEW_W = 390;
+  const VIEW_H = 844;
+
+  // Palette matching mockup-A.png
+  const COL = {
+    skyTop: '#a8dcea',
+    skyMid: '#c2ebf3',
+    skyBot: '#d3f2f6',
+    hillFar: '#a0d2d4',
+    hillNear: '#92c9cb',
+    cloud: '#e9f7fa',
+    trunk: '#a87148',
+    trunkShade: '#8e5d39',
+    trunkDark: '#4a2d1b',
+    branch: '#96613a',
+    branchShade: '#7d4f2e',
+    leafTop: '#6ec75a',
+    leafHi: '#85da70',
+    leafUnder: '#75b561',
+    leafUnderDark: '#5b9449',
+    danger: '#e4786b',
+    dangerHi: '#f09488',
+    catFur: '#f79a3e',
+    catStripe: '#d96e1c',
+    catBelly: '#fff2d2',
+    catPink: '#f3988e',
+    outline: '#3b2416',
+    fishBody: '#f7d959',
+    fishDark: '#cfa728',
+    pillBg: 'rgba(255, 250, 238, 0.94)',
+    pillText: '#3b2416',
+    btnBg: '#6ec75a',
+    btnDark: '#489937',
+    btnText: '#ffffff',
+  };
+
+  // World constants
+  const TRUNK_X = VIEW_W * 0.5; // 195
+  const TRUNK_HW = 26;
+  const GRAVITY = 1220;
+  const BOUNCE_VY = 760;
+  const MAX_FALL_VY = -820;
+  const CAT_LAND_HW = 20;     // generous landing width
+  const CAT_BODY_R = 20;
+  const DOG_HIT_HW = 16;      // forgiving dog collision half-width
+  const DOG_VISUAL_HW = 22;
+  const DOG_HIT_H = 34;
+  const STEER_SCALE = 1.18;
+  const BEST_KEY = 'cat-tree-helium-best';
+  const STORE_KEY = 'cat-tree-helium-store-v1';
+  const PRESET_PLAYERS = ['Walker', 'Barrett', 'Michael', 'George', 'Cody', 'Brian', 'Mark', 'Zach', 'Dave'];
+
+  // Score API base (same selection logic as Wet Butt; strictly uses /api/cat-tree/*)
+  function isTailscalePreviewHost(host) {
+    const h = String(host || '').toLowerCase();
+    if (!h) return false;
+    if (h.endsWith('.ts.net')) return true;
+    const parts = h.split('.');
+    if (parts.length !== 4) return false;
+    const a = parts.map(Number);
+    if (a.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return false;
+    return a[0] === 100 && a[1] >= 64 && a[1] <= 127;
+  }
+  const SCORE_API_BASE = (() => {
+    const funnel = 'https://george-b760-ds3h-ac.tail0bbf8d.ts.net';
+    try {
+      if (location.protocol === 'https:') return funnel;
+      if (isTailscalePreviewHost(location.hostname)) return 'http://100.69.182.88:8878';
+      return funnel;
+    } catch (_) {
+      return funnel;
+    }
+  })();
+
+  const DOG_PALETTES = [
+    { body: '#e6c382', ear: '#c59952', snout: '#f7e5be', belly: '#f9edd3' }, // golden
+    { body: '#e4e4e2', ear: '#768087', snout: '#f5f5f3', belly: '#f2f2ef' }, // white/grey
+    { body: '#a1633c', ear: '#6b3d1e', snout: '#d9b18f', belly: '#d7b08e' }, // brown
+    { body: '#63686e', ear: '#3f444a', snout: '#b9bec4', belly: '#a4aab0' }, // charcoal
+  ];
+
+  // Canvas setup
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d', { alpha: false });
+  let dpr = 1;
+  let scale = 1;
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    // Fit portrait aspect cleanly while filling screen height on phones
+    const aspect = VIEW_W / VIEW_H;
+    let cssW = vw;
+    let cssH = vh;
+    if (vw / vh > aspect) {
+      cssW = vh * aspect;
+    } else {
+      cssH = vw / aspect;
+    }
+    canvas.style.width = `${cssW}px`;
+    canvas.style.height = `${cssH}px`;
+    canvas.width = Math.round(cssW * dpr);
+    canvas.height = Math.round(cssH * dpr);
+    scale = (cssW * dpr) / VIEW_W;
+  }
+  window.addEventListener('resize', resize, { passive: true });
+  resize();
+
+  // Audio (lightweight Web Audio pop/meow/boing, unlocked on first touch)
+  let audioCtx = null;
+  function ensureAudio() {
+    if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+      try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) {}
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+  }
+  function playTone(freq0, freq1, dur, type = 'sine', gain = 0.08) {
+    if (!audioCtx) return;
+    try {
+      const t = audioCtx.currentTime;
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq0, t);
+      o.frequency.exponentialRampToValueAtTime(freq1, t + dur);
+      g.gain.setValueAtTime(gain, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g);
+      g.connect(audioCtx.destination);
+      o.start(t);
+      o.stop(t + dur + 0.02);
+    } catch (_) {}
+  }
+
+  // Game state
+  let phase = 'title'; // 'title' | 'playing' | 'over'
+  let screen = 'picker'; // 'picker' | 'confirm' | 'playing' | 'over'
+  let selectedPlayer = 'Walker';
+  let confirmedPlayer = '';
+  let catX = TRUNK_X;
+  let catY = 120;
+  let catVx = 0;
+  let catVy = 0;
+  let catPrevY = 120;
+  let catFacing = 1;
+  let catSquash = 0;    // >0 stretch up, <0 squash on bounce
+  let catSpin = 0;
+  let catTumbleVx = 0;
+  let knockedByDog = false;
+
+  let camY = -60;
+  let maxCatY = 0;
+  let height = 0;
+  let bonusScore = 0;
+  let score = 0;
+  let best = 0;
+  try {
+    best = Math.max(0, parseInt(localStorage.getItem(BEST_KEY) || '0', 10) || 0);
+  } catch (_) {}
+
+  let branches = [];
+  let dogs = [];
+  let fish = null;
+  let clouds = [];
+  let hills = [];
+  let trail = [];
+  let particles = [];
+  let popups = [];
+  let nextBranchY = 0;
+  let nextSide = 'right';
+  let branchSeq = 0;
+  let nextFishY = 520;
+  let elapsed = 0;
+  let overTimer = 0;
+  let hitFlash = 0;
+  let shakeTime = 0;
+
+  // Dog-swallows-cat animation state
+  const SWALLOW_DUR = 0.56;
+  let swallowDog = null;
+  let swallowTimer = 0;
+  let swallowStartX = 0;
+  let swallowStartY = 0;
+
+  // Helpers
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const worldToScreenY = (wy) => VIEW_H - (wy - camY);
+
+  function difficulty(y) {
+    // Gentle ramp 0 -> 1 over ~180m (1800px)
+    return clamp(y / 1800, 0, 1);
+  }
+
+  function initScenery() {
+    clouds = [];
+    for (let i = 0; i < 8; i++) {
+      clouds.push({
+        x: rand(0, VIEW_W),
+        y: rand(40, VIEW_H - 40),
+        w: rand(64, 118),
+        h: rand(26, 44),
+        speed: rand(5, 13),
+        parallax: rand(0.08, 0.22),
+      });
+    }
+    hills = [];
+    for (let i = 0; i < 6; i++) {
+      hills.push({
+        x: rand(-20, VIEW_W + 20),
+        y: rand(0, VIEW_H),
+        w: rand(75, 135),
+        h: rand(90, 175),
+        side: i % 2 === 0 ? -1 : 1,
+        near: i % 3 === 0,
+      });
+    }
+  }
+
+  function createDog(branch, x, paletteIdx, patrolMinX = null, patrolMaxX = null) {
+    const dir = Math.random() < 0.5 ? -1 : 1;
+    const diff = difficulty(branch.y);
+    const states = ['wander', 'wander', 'pause', 'nap'];
+    const st = states[Math.floor(Math.random() * states.length)];
+    return {
+      branch,
+      branchY: branch.y,
+      x,
+      patrolMinX,
+      patrolMaxX,
+      vx: st === 'wander' ? dir * rand(24, 38 + diff * 22) : 0,
+      facing: dir,
+      state: st, // 'wander' | 'pause' | 'nap' | 'telegraph' | 'dash'
+      timer: st === 'nap' ? rand(1.6, 3.0) : rand(0.7, 1.8),
+      dashDir: dir,
+      palette: DOG_PALETTES[paletteIdx % DOG_PALETTES.length],
+      phase: rand(0, Math.PI * 2),
+      bubble: '',
+      bubbleTimer: 0,
+      zzTimer: rand(0, 0.8),
+    };
+  }
+
+  function spawnBranch(isFirst = false) {
+    const idx = branchSeq++;
+    if (isFirst) {
+      // Wide safe ground branch at y = 0
+      const b = {
+        id: idx,
+        y: 0,
+        side: 'both',
+        leaf0: 36,
+        leaf1: VIEW_W - 36,
+        dogs: [],
+        bounceAnim: 0,
+        collapsed: false,
+        collapseProgress: 0,
+      };
+      branches.push(b);
+      nextBranchY = 108;
+      nextSide = Math.random() < 0.5 ? 'left' : 'right';
+      return b;
+    }
+
+    const diff = difficulty(nextBranchY);
+    const gap = rand(92 + diff * 10, 126 + diff * 22);
+    const y = nextBranchY;
+    nextBranchY += gap;
+
+    const side = nextSide;
+    // Alternate sides mostly, occasionally same side for variety
+    nextSide = Math.random() < 0.84 ? (side === 'left' ? 'right' : 'left') : side;
+
+    const len = rand(124 - diff * 14, 152 - diff * 16);
+    let leaf0, leaf1;
+    if (side === 'left') {
+      leaf1 = TRUNK_X - TRUNK_HW + 2;
+      leaf0 = Math.max(12, leaf1 - len);
+    } else {
+      leaf0 = TRUNK_X + TRUNK_HW - 2;
+      leaf1 = Math.min(VIEW_W - 12, leaf0 + len);
+    }
+
+    const b = {
+      id: idx,
+      y,
+      side,
+      leaf0,
+      leaf1,
+      dogs: [],
+      bounceAnim: 0,
+      collapsed: false,
+      collapseProgress: 0,
+    };
+    branches.push(b);
+
+    // Spawn goofy dogs (never on branch 1)
+    if (idx >= 2) {
+      const dogChance = 0.42 + diff * 0.34;
+      if (Math.random() < dogChance) {
+        const minX = leaf0 + DOG_VISUAL_HW + 4;
+        const maxX = leaf1 - DOG_VISUAL_HW - 4;
+        if (maxX - minX >= 28) {
+          const usableW = leaf1 - leaf0;
+          const twoDogChance = diff > 0.25 && usableW >= 122 ? 0.14 + diff * 0.18 : 0;
+          if (Math.random() < twoDogChance) {
+            // Ensure branch is wide enough to guarantee a generous clear landing spot (>= 64px)
+            const targetLen = rand(148, 158);
+            if (side === 'left') {
+              b.leaf0 = Math.max(10, b.leaf1 - targetLen);
+            } else {
+              b.leaf1 = Math.min(VIEW_W - 10, b.leaf0 + targetLen);
+            }
+            const bMin = b.leaf0 + DOG_VISUAL_HW + 2;
+            const bMax = b.leaf1 - DOG_VISUAL_HW - 2;
+            // Reserve a guaranteed clear landing zone on one end of the branch
+            const reserveSafe = 66;
+            const dogsOnLeft = Math.random() < 0.5;
+            const pMin = dogsOnLeft ? bMin : Math.min(bMax - 40, b.leaf0 + reserveSafe + DOG_HIT_HW);
+            const pMax = dogsOnLeft ? Math.max(bMin + 40, b.leaf1 - reserveSafe - DOG_HIT_HW) : bMax;
+            const span = Math.max(40, pMax - pMin);
+            const d1x = pMin + Math.min(4, span * 0.1);
+            const d2x = Math.min(pMax, d1x + 40);
+            const d1 = createDog(b, d1x, Math.floor(Math.random() * DOG_PALETTES.length), pMin, pMax);
+            const d2 = createDog(b, d2x, (Math.floor(Math.random() * (DOG_PALETTES.length - 1)) + 1), pMin, pMax);
+            d2.state = Math.random() < 0.5 ? 'pause' : 'wander';
+            dogs.push(d1, d2);
+          } else {
+            const dx = rand(minX, maxX);
+            const d = createDog(b, dx, Math.floor(Math.random() * DOG_PALETTES.length));
+            dogs.push(d);
+          }
+        }
+      }
+    }
+
+    // Spawn occasional flying fish bonus
+    if (!fish && y >= nextFishY) {
+      const sideX = side === 'left' ? rand(250, 330) : rand(60, 140);
+      fish = {
+        x: sideX,
+        baseX: sideX,
+        y: y + rand(40, 68),
+        baseY: y + rand(40, 68),
+        vx: (Math.random() < 0.5 ? -1 : 1) * rand(38, 60),
+        phase: rand(0, Math.PI * 2),
+        caught: false,
+      };
+      nextFishY = y + rand(520, 860);
+    }
+
+    return b;
+  }
+
+  function resetGame(startPlaying = false) {
+    branches = [];
+    dogs = [];
+    trail = [];
+    particles = [];
+    popups = [];
+    fish = null;
+    branchSeq = 0;
+    nextBranchY = 0;
+    nextFishY = rand(460, 680);
+
+    spawnBranch(true);
+    for (let i = 0; i < 14; i++) spawnBranch(false);
+
+    catX = TRUNK_X;
+    catY = 92;
+    catPrevY = 92;
+    catVx = 0;
+    catVy = BOUNCE_VY * 0.72;
+    catFacing = 1;
+    catSquash = 0;
+    catSpin = 0;
+    catTumbleVx = 0;
+    knockedByDog = false;
+
+    camY = -120;
+    maxCatY = 0;
+    height = 0;
+    bonusScore = 0;
+    score = 0;
+    overTimer = 0;
+    hitFlash = 0;
+    shakeTime = 0;
+    swallowDog = null;
+    swallowTimer = 0;
+    swallowStartX = 0;
+    swallowStartY = 0;
+
+    phase = startPlaying ? 'playing' : 'title';
+    if (startPlaying) screen = 'playing';
+    syncBranchDogArrays();
+  }
+
+  function syncBranchDogArrays() {
+    for (let i = 0; i < branches.length; i++) {
+      branches[i].dogs.length = 0;
+    }
+    for (let i = 0; i < dogs.length; i++) {
+      const d = dogs[i];
+      if (d.branch) d.branch.dogs.push(d.x);
+    }
+  }
+
+  function burstParticles(x, y, color, count = 8, speed = 130) {
+    for (let i = 0; i < count; i++) {
+      const a = rand(0, Math.PI * 2);
+      const s = rand(speed * 0.35, speed);
+      particles.push({
+        x, y,
+        vx: Math.cos(a) * s,
+        vy: Math.sin(a) * s + 40,
+        r: rand(3, 6.5),
+        color,
+        life: rand(0.3, 0.58),
+        maxLife: 0.58,
+      });
+    }
+  }
+
+  function addPopup(x, y, text, color = '#3b2416', big = false) {
+    popups.push({ x, y, text, color, life: 0.95, maxLife: 0.95, big });
+  }
+
+  function startSwallow(d) {
+    if (phase === 'over') return;
+    phase = 'over';
+    screen = 'over';
+    knockedByDog = true;
+    overTimer = 0;
+    swallowDog = d;
+    swallowTimer = 0;
+    swallowStartX = catX;
+    swallowStartY = catY;
+    catVx = 0;
+    catVy = 0;
+    d.vx = 0;
+    d.state = 'pause';
+    d.bubble = '';
+    d.bubbleTimer = 0;
+    shakeTime = 0.14;
+    burstParticles(d.x, d.branch.y + 24, '#fff2d2', 7, 110);
+    playTone(340, 130, 0.18, 'sine', 0.09);
+    playTone(170, 260, 0.12, 'triangle', 0.06);
+    if (score > best) {
+      best = score;
+      try { localStorage.setItem(BEST_KEY, String(best)); } catch (_) {}
+    }
+    recordAndSubmitScore(confirmedPlayer || selectedPlayer, score);
+  }
+
+  function triggerGameOver(byDog) {
+    if (phase === 'over') return;
+    phase = 'over';
+    screen = 'over';
+    knockedByDog = byDog;
+    overTimer = 0;
+    if (byDog) {
+      catVy = 320;
+      catTumbleVx = (catX < TRUNK_X ? -1 : 1) * 120;
+      hitFlash = 0.25;
+      shakeTime = 0.28;
+      burstParticles(catX, catY + 18, '#f09488', 12, 180);
+      playTone(260, 110, 0.28, 'sawtooth', 0.08);
+    } else {
+      catTumbleVx = catVx * 0.4;
+      playTone(220, 95, 0.25, 'triangle', 0.08);
+    }
+    if (score > best) {
+      best = score;
+      try { localStorage.setItem(BEST_KEY, String(best)); } catch (_) {}
+    }
+    recordAndSubmitScore(confirmedPlayer || selectedPlayer, score);
+  }
+
+  // Input handling (touch drag anywhere + mouse drag fallback)
+  let dragging = false;
+  let lastPointerX = 0;
+  let targetDeltaX = 0;
+
+  function onDown(clientX) {
+    ensureAudio();
+    if (phase === 'title') {
+      // Handled by DOM player picker / confirm overlay
+      return;
+    }
+    if (phase === 'over') {
+      const minWait = swallowDog ? SWALLOW_DUR + 0.1 : 0.35;
+      if (overTimer > minWait) {
+        screen = 'playing';
+        resetGame(true);
+        recordPlay(confirmedPlayer || selectedPlayer);
+        playTone(360, 620, 0.12, 'sine', 0.08);
+      }
+      return;
+    }
+    dragging = true;
+    lastPointerX = clientX;
+  }
+
+  function onMove(clientX) {
+    if (!dragging || phase !== 'playing') return;
+    const rect = canvas.getBoundingClientRect();
+    const cssScale = VIEW_W / Math.max(1, rect.width);
+    const dx = (clientX - lastPointerX) * cssScale * STEER_SCALE;
+    lastPointerX = clientX;
+    targetDeltaX += dx;
+    if (Math.abs(dx) > 0.6) catFacing = dx > 0 ? 1 : -1;
+  }
+
+  function onUp() {
+    dragging = false;
+  }
+
+  canvas.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    if (e.touches.length > 0) onDown(e.touches[0].clientX);
+  }, { passive: false });
+  canvas.addEventListener('touchmove', (e) => {
+    e.preventDefault();
+    if (e.touches.length > 0) onMove(e.touches[0].clientX);
+  }, { passive: false });
+  canvas.addEventListener('touchend', (e) => {
+    e.preventDefault();
+    onUp();
+  }, { passive: false });
+  canvas.addEventListener('touchcancel', () => onUp(), { passive: false });
+
+  canvas.addEventListener('mousedown', (e) => onDown(e.clientX));
+  window.addEventListener('mousemove', (e) => onMove(e.clientX));
+  window.addEventListener('mouseup', () => onUp());
+
+  document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+  document.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false });
+
+  // Update simulation
+  function updateDogs(dt) {
+    // Group dogs per branch for spacing
+    const byBranch = new Map();
+    for (let i = 0; i < dogs.length; i++) {
+      const d = dogs[i];
+      let arr = byBranch.get(d.branch.id);
+      if (!arr) { arr = []; byBranch.set(d.branch.id, arr); }
+      arr.push(d);
+    }
+
+    for (let i = 0; i < dogs.length; i++) {
+      const d = dogs[i];
+      const b = d.branch;
+      if (b.collapsed || d === swallowDog) {
+        d.phase += dt * 10;
+        if (d.bubbleTimer > 0) d.bubbleTimer -= dt;
+        continue;
+      }
+      const diff = difficulty(b.y);
+      const branchMinX = b.leaf0 + DOG_VISUAL_HW + 2;
+      const branchMaxX = b.leaf1 - DOG_VISUAL_HW - 2;
+      const minX = d.patrolMinX !== null ? Math.max(branchMinX, d.patrolMinX) : branchMinX;
+      const maxX = d.patrolMaxX !== null ? Math.min(branchMaxX, d.patrolMaxX) : branchMaxX;
+
+      d.phase += dt * (d.state === 'dash' ? 18 : d.state === 'nap' ? 2.1 : 6.5);
+      d.timer -= dt;
+      if (d.bubbleTimer > 0) d.bubbleTimer -= dt;
+
+      if (d.state === 'wander') {
+        d.x += d.vx * dt;
+        if (d.x <= minX) {
+          d.x = minX;
+          d.vx = Math.abs(d.vx);
+          d.facing = 1;
+        } else if (d.x >= maxX) {
+          d.x = maxX;
+          d.vx = -Math.abs(d.vx);
+          d.facing = -1;
+        }
+        if (d.timer <= 0) {
+          const r = Math.random();
+          if (r < 0.30) {
+            d.state = 'pause';
+            d.vx = 0;
+            d.timer = rand(0.7, 1.6);
+            if (Math.random() < 0.28) {
+              d.bubble = Math.random() < 0.7 ? 'woof!' : 'wait!';
+              d.bubbleTimer = 0.9;
+            }
+          } else if (r < 0.50) {
+            d.state = 'nap';
+            d.vx = 0;
+            d.timer = rand(2.0, 3.6);
+          } else if (r < 0.76) {
+            // Telegraph sudden dash (readable & fair)
+            d.state = 'telegraph';
+            d.vx = 0;
+            d.dashDir = (d.x - minX < 28) ? 1 : (maxX - d.x < 28) ? -1 : (Math.random() < 0.5 ? -1 : 1);
+            d.facing = d.dashDir;
+            d.timer = 0.45;
+          } else {
+            // Turn around & keep wandering
+            d.facing = Math.random() < 0.5 ? -1 : 1;
+            d.vx = d.facing * rand(26, 40 + diff * 24);
+            d.timer = rand(0.9, 1.9);
+          }
+        }
+      } else if (d.state === 'pause') {
+        if (d.timer <= 0) {
+          const r = Math.random();
+          if (r < 0.32) {
+            d.state = 'telegraph';
+            d.dashDir = (d.x - minX < 28) ? 1 : (maxX - d.x < 28) ? -1 : (Math.random() < 0.5 ? -1 : 1);
+            d.facing = d.dashDir;
+            d.timer = 0.45;
+          } else {
+            d.state = 'wander';
+            d.facing = Math.random() < 0.5 ? -1 : 1;
+            d.vx = d.facing * rand(25, 38 + diff * 22);
+            d.timer = rand(0.9, 2.0);
+          }
+        }
+      } else if (d.state === 'nap') {
+        d.zzTimer -= dt;
+        if (d.zzTimer <= 0) d.zzTimer = 0.9;
+        if (d.timer <= 0) {
+          d.state = 'pause';
+          d.timer = rand(0.5, 1.0);
+        }
+      } else if (d.state === 'telegraph') {
+        if (d.timer <= 0) {
+          d.state = 'dash';
+          const dashSpd = 98 + diff * 28;
+          d.vx = d.dashDir * dashSpd;
+          d.facing = d.dashDir;
+          d.timer = rand(0.26, 0.40);
+        }
+      } else if (d.state === 'dash') {
+        d.x += d.vx * dt;
+        if (d.x <= minX) {
+          d.x = minX;
+          d.vx = 0;
+          d.state = 'pause';
+          d.timer = 0.65;
+        } else if (d.x >= maxX) {
+          d.x = maxX;
+          d.vx = 0;
+          d.state = 'pause';
+          d.timer = 0.65;
+        } else if (d.timer <= 0) {
+          d.state = 'pause';
+          d.vx = 0;
+          d.timer = rand(0.65, 1.2);
+        }
+      }
+    }
+
+    // Keep multiple dogs on same branch from overlapping and strictly inside patrol/branch bounds
+    byBranch.forEach((list) => {
+      if (list.length < 2) return;
+      list.sort((a, b) => a.x - b.x);
+      const minGap = DOG_VISUAL_HW * 2 - 4;
+      for (let i = 0; i < list.length - 1; i++) {
+        const a = list[i];
+        const b = list[i + 1];
+        const bMin = a.branch.leaf0 + DOG_VISUAL_HW + 2;
+        const bMax = a.branch.leaf1 - DOG_VISUAL_HW - 2;
+        const aMin = a.patrolMinX !== null ? Math.max(bMin, a.patrolMinX) : bMin;
+        const aMax = a.patrolMaxX !== null ? Math.min(bMax, a.patrolMaxX) : bMax;
+        const pMinB = b.patrolMinX !== null ? Math.max(bMin, b.patrolMinX) : bMin;
+        const pMaxB = b.patrolMaxX !== null ? Math.min(bMax, b.patrolMaxX) : bMax;
+
+        const overlap = minGap - (b.x - a.x);
+        if (overlap > 0) {
+          a.x -= overlap * 0.5;
+          b.x += overlap * 0.5;
+          if (a.vx > 0) { a.vx = -Math.abs(a.vx) * 0.7; a.facing = -1; }
+          if (b.vx < 0) { b.vx = Math.abs(b.vx) * 0.7; b.facing = 1; }
+        }
+        // Always clamp back inside bounds so dogs never drift or get pushed off their branch
+        if (a.x < aMin) {
+          a.x = aMin;
+          if (b.x < a.x + minGap) b.x = a.x + minGap;
+        }
+        if (b.x > pMaxB) {
+          b.x = pMaxB;
+          if (a.x > b.x - minGap) a.x = b.x - minGap;
+        }
+        a.x = clamp(a.x, aMin, aMax);
+        b.x = clamp(b.x, pMinB, pMaxB);
+      }
+    });
+  }
+
+  function update(dt) {
+    elapsed += dt;
+    if (hitFlash > 0) hitFlash = Math.max(0, hitFlash - dt);
+    if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
+
+    // Drift clouds gently
+    for (let i = 0; i < clouds.length; i++) {
+      const c = clouds[i];
+      c.x += c.speed * dt;
+      if (c.x - c.w > VIEW_W + 20) c.x = -c.w;
+    }
+
+    // Decay branch bounce animation and advance collapse animation
+    const COLLAPSE_DUR = 0.58;
+    for (let i = 0; i < branches.length; i++) {
+      const b = branches[i];
+      if (b.bounceAnim > 0) {
+        b.bounceAnim = Math.max(0, b.bounceAnim - dt * 5);
+      }
+      if (b.collapsed && b.collapseProgress < 1) {
+        b.collapseProgress = Math.min(1, b.collapseProgress + dt / COLLAPSE_DUR);
+      }
+    }
+
+    // Update particles & popups
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.life -= dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy -= 360 * dt;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+    for (let i = popups.length - 1; i >= 0; i--) {
+      const p = popups[i];
+      p.life -= dt;
+      p.y += 46 * dt;
+      if (p.life <= 0) popups.splice(i, 1);
+    }
+
+    // Update dogs
+    updateDogs(dt);
+
+    // Update flying fish
+    if (fish && !fish.caught) {
+      fish.phase += dt * 3.8;
+      fish.x += fish.vx * dt;
+      if (fish.x < 40) { fish.x = 40; fish.vx = Math.abs(fish.vx); }
+      if (fish.x > VIEW_W - 40) { fish.x = VIEW_W - 40; fish.vx = -Math.abs(fish.vx); }
+      fish.y = fish.baseY + Math.sin(fish.phase) * 14;
+      if (fish.y < camY - 120) fish = null;
+    }
+
+    if (phase === 'title') {
+      // Gentle looping bounce on the safe ground branch
+      catPrevY = catY;
+      catVy -= GRAVITY * dt;
+      catY += catVy * dt;
+      catX = TRUNK_X + Math.sin(elapsed * 1.1) * 44;
+      catFacing = Math.cos(elapsed * 1.1) >= 0 ? 1 : -1;
+      catSquash *= Math.pow(0.08, dt);
+      if (catY <= 0 && catVy < 0) {
+        catY = 0;
+        catVy = BOUNCE_VY * 0.68;
+        catSquash = -0.35;
+      }
+      syncBranchDogArrays();
+      return;
+    }
+
+    if (phase === 'over') {
+      overTimer += dt;
+      if (swallowDog) {
+        swallowTimer = Math.min(SWALLOW_DUR, swallowTimer + dt);
+      } else {
+        catVy -= GRAVITY * dt * 1.1;
+        catY += catVy * dt;
+        catX += catTumbleVx * dt;
+        catSpin += (catTumbleVx >= 0 ? 1 : -1) * dt * 7.5;
+      }
+      syncBranchDogArrays();
+      return;
+    }
+
+    // --- PLAYING ---
+    // Apply smooth horizontal steering
+    const prevX = catX;
+    if (Math.abs(targetDeltaX) > 0.01) {
+      const step = targetDeltaX * Math.min(1, dt * 24);
+      catX += step;
+      targetDeltaX -= step;
+    }
+    catX = clamp(catX, 22, VIEW_W - 22);
+    catVx = (catX - prevX) / Math.max(dt, 0.001);
+
+    // Vertical physics
+    catPrevY = catY;
+    catVy -= GRAVITY * dt;
+    if (catVy < MAX_FALL_VY) catVy = MAX_FALL_VY;
+    catY += catVy * dt;
+    catSquash *= Math.pow(0.05, dt);
+
+    // Dotted arc trail
+    if (catVy > -120 && Math.random() < 0.7) {
+      trail.push({ x: catX, y: catY + 14, life: 0.48, maxLife: 0.48 });
+    }
+    for (let i = trail.length - 1; i >= 0; i--) {
+      trail[i].life -= dt;
+      if (trail[i].life <= 0) trail.splice(i, 1);
+    }
+
+    // Check flying fish bonus pickup
+    if (fish && !fish.caught) {
+      const dx = catX - fish.x;
+      const dy = (catY + 20) - fish.y;
+      if (dx * dx + dy * dy < 38 * 38) {
+        fish.caught = true;
+        const add = Math.max(score, 20);
+        bonusScore += add;
+        score = height + bonusScore;
+        burstParticles(fish.x, fish.y, '#f7d959', 14, 175);
+        addPopup(fish.x, fish.y + 18, `2×! +${add}`, '#b87a00', true);
+        playTone(520, 980, 0.16, 'triangle', 0.1);
+        fish = null;
+      }
+    }
+
+    // Check dog collisions (knock off when touching a dog while descending or near branch)
+    // Skip dogs on collapsed branches that are already falling away
+    for (let i = 0; i < dogs.length; i++) {
+      const d = dogs[i];
+      if (d.branch.collapsed) continue;
+      if (Math.abs(catX - d.x) < DOG_HIT_HW + 10) {
+        const dy = catY - d.branch.y;
+        // Touching the dog body (forgiving vertical band so jumping over works nicely)
+        if (dy > -12 && dy < DOG_HIT_H - 4 && catVy <= 240) {
+          startSwallow(d);
+          syncBranchDogArrays();
+          return;
+        }
+      }
+    }
+
+    // Check branch landings (only while falling, and never on collapsed branches)
+    // Generous at outer branch tips, tight at trunk edge so cat won't bounce from middle of trunk
+    if (catVy < 0) {
+      const trunkPad = 4;
+      for (let i = 0; i < branches.length; i++) {
+        const b = branches[i];
+        if (b.collapsed) continue;
+        if (catPrevY >= b.y - 6 && catY <= b.y + 4) {
+          const hit = b.side === 'left'
+            ? (catX + CAT_LAND_HW >= b.leaf0 && catX <= b.leaf1 + trunkPad)
+            : b.side === 'right'
+            ? (catX >= b.leaf0 - trunkPad && catX - CAT_LAND_HW <= b.leaf1)
+            : (catX + CAT_LAND_HW >= b.leaf0 && catX - CAT_LAND_HW <= b.leaf1);
+          if (hit) {
+            catY = b.y;
+            catVy = BOUNCE_VY;
+            catSquash = -0.4;
+            b.bounceAnim = 1;
+            b.collapsed = true;
+            b.collapseProgress = 0;
+            burstParticles(catX, b.y + 2, COL.leafHi, 6, 95);
+            burstParticles(catX, b.y - 4, COL.branch, 6, 115);
+            playTone(280, 560, 0.11, 'sine', 0.08);
+            playTone(170, 82, 0.14, 'triangle', 0.06);
+            break;
+          }
+        }
+      }
+    }
+
+    // Update score / height
+    if (catY > maxCatY) {
+      maxCatY = catY;
+      height = Math.floor(maxCatY / 10);
+      score = height + bonusScore;
+    }
+
+    // Smooth camera follows cat up (never scrolls down during play)
+    const desiredCamY = catY - VIEW_H * 0.44;
+    if (desiredCamY > camY) {
+      camY += (desiredCamY - camY) * Math.min(1, dt * 8.5);
+    }
+
+    // Generate endless branches above
+    while (nextBranchY < camY + VIEW_H + 320) {
+      spawnBranch(false);
+    }
+
+    // Cull branches & dogs well below camera
+    const cullY = camY - 220;
+    if (branches.length > 0 && branches[0].y < cullY) {
+      branches = branches.filter((b) => b.y >= cullY);
+      dogs = dogs.filter((d) => d.branch.y >= cullY);
+    }
+
+    // Fall below screen -> game over
+    if (catY < camY - 56) {
+      triggerGameOver(false);
+    }
+
+    syncBranchDogArrays();
+  }
+
+  // --- Drawing helpers ---
+  function drawRoundRect(x, y, w, h, r) {
+    const rr = Math.min(r, w * 0.5, h * 0.5);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rr);
+    ctx.arcTo(x + w, y + h, x, y + h, rr);
+    ctx.arcTo(x, y + h, x, y, rr);
+    ctx.arcTo(x, y, x + w, y, rr);
+    ctx.closePath();
+  }
+
+  function drawSkyAndScenery() {
+    const grad = ctx.createLinearGradient(0, 0, 0, VIEW_H);
+    grad.addColorStop(0, COL.skyTop);
+    grad.addColorStop(0.55, COL.skyMid);
+    grad.addColorStop(1, COL.skyBot);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+
+    // Subtle distant pine triangles (matching mockup-A.png)
+    for (let i = 0; i < hills.length; i++) {
+      const h = hills[i];
+      const sy = ((h.y + camY * 0.14) % (VIEW_H + 260) + (VIEW_H + 260)) % (VIEW_H + 260) - 100;
+      ctx.fillStyle = h.near ? COL.hillNear : COL.hillFar;
+      ctx.globalAlpha = h.near ? 0.45 : 0.35;
+      ctx.beginPath();
+      ctx.moveTo(h.x, sy - h.h);
+      ctx.lineTo(h.x - h.w * 0.55, sy);
+      ctx.lineTo(h.x + h.w * 0.55, sy);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Puffy cartoon clouds
+    for (let i = 0; i < clouds.length; i++) {
+      const c = clouds[i];
+      const sy = ((c.y + camY * c.parallax) % (VIEW_H + 140) + (VIEW_H + 140)) % (VIEW_H + 140) - 70;
+      ctx.fillStyle = COL.cloud;
+      ctx.beginPath();
+      ctx.ellipse(c.x, sy, c.w * 0.48, c.h * 0.44, 0, 0, Math.PI * 2);
+      ctx.ellipse(c.x - c.w * 0.25, sy + 5, c.w * 0.28, c.h * 0.34, 0, 0, Math.PI * 2);
+      ctx.ellipse(c.x + c.w * 0.24, sy + 6, c.w * 0.30, c.h * 0.32, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawTrunk() {
+    const left = TRUNK_X - TRUNK_HW;
+    const right = TRUNK_X + TRUNK_HW;
+    ctx.fillStyle = COL.trunk;
+    ctx.fillRect(left, 0, TRUNK_HW * 2, VIEW_H);
+
+    // Subtle right shade strip
+    ctx.fillStyle = COL.trunkShade;
+    ctx.fillRect(right - 10, 0, 10, VIEW_H);
+
+    // Vertical outlines
+    ctx.strokeStyle = COL.trunkDark;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(left, 0);
+    ctx.lineTo(left, VIEW_H);
+    ctx.moveTo(right, 0);
+    ctx.lineTo(right, VIEW_H);
+    ctx.stroke();
+
+    // Scrolling subtle bark lines
+    ctx.strokeStyle = COL.trunkDark;
+    ctx.globalAlpha = 0.25;
+    ctx.lineWidth = 1.6;
+    const spacing = 64;
+    const offset = ((camY % spacing) + spacing) % spacing;
+    for (let y = -spacing + offset; y < VIEW_H + spacing; y += spacing) {
+      const idx = Math.floor((y - offset - camY) / spacing);
+      const bx = TRUNK_X + ((idx * 17) % 24) - 12;
+      ctx.beginPath();
+      ctx.moveTo(bx, y);
+      ctx.lineTo(bx + ((idx % 2 === 0) ? 2 : -2), y + 26);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function branchCollapseOffset(b) {
+    if (!b.collapsed) return { drop: 0, rot: 0, shakeX: 0, alpha: 1 };
+    const p = b.collapseProgress;
+    const shakeX = p < 0.18 ? Math.sin(elapsed * 90) * 3 : 0;
+    const fall = Math.max(0, (p - 0.14) / 0.86);
+    const drop = fall * fall * 190;
+    const dir = b.side === 'left' ? -1 : b.side === 'right' ? 1 : 0;
+    const rot = dir * fall * 0.48;
+    const alpha = clamp(1 - Math.max(0, (p - 0.45) / 0.55), 0, 1);
+    return { drop, rot, shakeX, alpha };
+  }
+
+  function drawBranch(b) {
+    if (b.collapsed && b.collapseProgress >= 1) return;
+    const col = branchCollapseOffset(b);
+    const sy = worldToScreenY(b.y) + Math.sin(b.bounceAnim * Math.PI) * 5 + col.drop;
+    if (sy < -80 || sy > VIEW_H + 140) return;
+
+    ctx.save();
+    ctx.globalAlpha = col.alpha;
+
+    if (b.side === 'both') {
+      const cx = (b.leaf0 + b.leaf1) * 0.5 + col.shakeX;
+      ctx.translate(cx, sy);
+      if (b.collapsed) {
+        const fall = Math.max(0, (b.collapseProgress - 0.14) / 0.86);
+        ctx.rotate(fall * 0.06);
+      }
+      ctx.translate(-cx, -sy);
+
+      // Wide safe starter mound at bottom
+      ctx.fillStyle = COL.trunk;
+      ctx.strokeStyle = COL.trunkDark;
+      ctx.lineWidth = 2.5;
+      drawRoundRect(b.leaf0 - 6 + col.shakeX, sy, b.leaf1 - b.leaf0 + 12, 34, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = COL.leafTop;
+      drawRoundRect(b.leaf0 + col.shakeX, sy - 6, b.leaf1 - b.leaf0, 14, 7);
+      ctx.fill();
+      ctx.strokeStyle = '#3f8730';
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+
+      if (b.collapsed) {
+        ctx.strokeStyle = COL.trunkDark;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(cx - 18, sy - 4);
+        ctx.lineTo(cx - 8, sy + 12);
+        ctx.lineTo(cx - 15, sy + 28);
+        ctx.moveTo(cx + 22, sy - 3);
+        ctx.lineTo(cx + 12, sy + 14);
+        ctx.lineTo(cx + 20, sy + 30);
+        ctx.stroke();
+      }
+      ctx.restore();
+      return;
+    }
+
+    const isLeft = b.side === 'left';
+    const rootX = isLeft ? TRUNK_X - TRUNK_HW + 2 : TRUNK_X + TRUNK_HW - 2;
+    const tipX = isLeft ? b.leaf0 : b.leaf1;
+
+    if (b.collapsed) {
+      ctx.translate(rootX + col.shakeX, sy + 4);
+      ctx.rotate(col.rot);
+      ctx.translate(-(rootX + col.shakeX), -(sy + 4));
+    }
+
+    // Wooden wedge underside
+    ctx.fillStyle = COL.branch;
+    ctx.strokeStyle = COL.trunkDark;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(rootX, sy + 4);
+    ctx.lineTo(tipX, sy + 4);
+    ctx.lineTo(rootX, sy + 30);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Cute hanging leaf puff under outer tip
+    ctx.fillStyle = COL.leafUnder;
+    ctx.beginPath();
+    ctx.ellipse(tipX + (isLeft ? 10 : -10), sy + 12, 16, 8.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Green safe bounce strip on top
+    const x0 = b.leaf0;
+    const w = b.leaf1 - b.leaf0;
+    ctx.fillStyle = COL.leafTop;
+    drawRoundRect(x0, sy - 5, w, 11, 5.5);
+    ctx.fill();
+
+    // Highlight stripe on top of leaf strip
+    ctx.fillStyle = COL.leafHi;
+    drawRoundRect(x0 + 4, sy - 3.5, Math.max(0, w - 8), 4, 2);
+    ctx.fill();
+
+    // Visible crack line when branch snaps
+    if (b.collapsed) {
+      const mx = rootX + (tipX - rootX) * 0.3;
+      ctx.strokeStyle = COL.trunkDark;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(mx, sy - 4);
+      ctx.lineTo(mx + (isLeft ? -6 : 6), sy + 6);
+      ctx.lineTo(mx + (isLeft ? 2 : -2), sy + 13);
+      ctx.lineTo(mx + (isLeft ? -4 : 4), sy + 22);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  function drawDog(d) {
+    const b = d.branch;
+    if (b.collapsed && b.collapseProgress >= 1) return;
+    const col = branchCollapseOffset(b);
+    const sy = worldToScreenY(b.y) + Math.sin(b.bounceAnim * Math.PI) * 5 + col.drop;
+    if (sy < -80 || sy > VIEW_H + 140) return;
+
+    ctx.save();
+    ctx.globalAlpha = col.alpha;
+    if (b.collapsed) {
+      const rootX = b.side === 'left' ? TRUNK_X - TRUNK_HW + 2 : TRUNK_X + TRUNK_HW - 2;
+      ctx.translate(rootX + col.shakeX, sy + 4);
+      ctx.rotate(col.rot);
+      ctx.translate(-(rootX + col.shakeX), -(sy + 4));
+    }
+
+    // Red danger strip under dog on the branch surface (matches mockup-A.png)
+    const stripW = 48;
+    const stripX = clamp(d.x - stripW * 0.5, b.leaf0, b.leaf1 - stripW);
+    ctx.fillStyle = COL.danger;
+    drawRoundRect(stripX, sy - 5, stripW, 11, 5.5);
+    ctx.fill();
+
+    // Dash telegraph arrow along branch
+    if (d.state === 'telegraph' || d.state === 'dash') {
+      ctx.save();
+      ctx.strokeStyle = '#c43e32';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      const ax = d.x + d.dashDir * 24;
+      const ay = sy + 12;
+      ctx.moveTo(d.x - d.dashDir * 10, ay);
+      ctx.lineTo(ax, ay);
+      ctx.lineTo(ax - d.dashDir * 7, ay - 5);
+      ctx.moveTo(ax, ay);
+      ctx.lineTo(ax - d.dashDir * 7, ay + 5);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    const bob = d.state === 'wander' ? Math.abs(Math.sin(d.phase)) * 2.5
+              : d.state === 'dash' ? Math.abs(Math.sin(d.phase)) * 4
+              : d.state === 'telegraph' ? Math.sin(elapsed * 45) * 1.5
+              : 0;
+    const dx = d.x + (d.state === 'telegraph' ? Math.sin(elapsed * 55) * 2 : 0);
+    const dy = sy - 1 - bob;
+    const p = d.palette;
+
+    ctx.save();
+    ctx.translate(dx, dy);
+    if (d.state === 'telegraph') ctx.scale(1.06, 0.90);
+
+    ctx.strokeStyle = COL.outline;
+    ctx.lineWidth = 2.2;
+    ctx.lineJoin = 'round';
+
+    // Wagging tail
+    const tailWag = Math.sin(elapsed * (d.state === 'nap' ? 2 : d.state === 'dash' ? 22 : 11) + d.phase) * 0.4;
+    ctx.save();
+    ctx.translate(-d.facing * 14, -14);
+    ctx.rotate(-d.facing * (0.6 + tailWag));
+    ctx.fillStyle = p.body;
+    ctx.beginPath();
+    ctx.ellipse(0, -8, 4.5, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    // Body (bulges plump and bouncy after gulping the cat!)
+    const isSwallower = d === swallowDog;
+    const swP = isSwallower ? clamp(swallowTimer / SWALLOW_DUR, 0, 1) : 0;
+    const bellyBulge = isSwallower && swP > 0.48
+      ? Math.sin(clamp((swP - 0.48) / 0.52, 0, 1) * Math.PI * 0.85) * 9.5 + (swP > 0.8 ? 4.5 : 0)
+      : 0;
+    const chompBounce = isSwallower && swP >= 0.42 && swP < 0.72
+      ? Math.sin(((swP - 0.42) / 0.30) * Math.PI) * 0.14
+      : 0;
+    if (isSwallower && chompBounce > 0) {
+      ctx.scale(1 + chompBounce, 1 - chompBounce * 0.85);
+    }
+
+    ctx.fillStyle = p.body;
+    ctx.beginPath();
+    ctx.ellipse(0, -13, 15 + bellyBulge, 13 + bellyBulge * 0.55, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Cute paws
+    ctx.fillStyle = p.belly;
+    ctx.beginPath();
+    ctx.ellipse(-7, -3, 5, 4, 0, 0, Math.PI * 2);
+    ctx.ellipse(7, -3, 5, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Red collar
+    ctx.strokeStyle = '#d95448';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(-10, -20);
+    ctx.lineTo(10, -20);
+    ctx.stroke();
+
+    ctx.strokeStyle = COL.outline;
+    ctx.lineWidth = 2.2;
+
+    // Floppy ears
+    ctx.fillStyle = p.ear;
+    ctx.beginPath();
+    ctx.ellipse(-16, -28, 6.5, 11, 0.35, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(16, -28, 6.5, 11, -0.35, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Head
+    ctx.fillStyle = p.body;
+    ctx.beginPath();
+    ctx.ellipse(0, -30, 15, 12.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Snout
+    ctx.fillStyle = p.snout;
+    ctx.beginPath();
+    ctx.ellipse(0, -25, 8.5, 5.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Eyes
+    if (d.state === 'nap' || (isSwallower && swP >= 0.5)) {
+      ctx.beginPath();
+      ctx.arc(-6, -32, 3.2, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.moveTo(2.8, -32);
+      ctx.arc(6, -32, 3.2, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = COL.outline;
+      ctx.beginPath();
+      ctx.arc(-5.8, -32, 2.5, 0, Math.PI * 2);
+      ctx.arc(5.8, -32, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      // Eye sparkle
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(-6.5, -33, 0.9, 0, Math.PI * 2);
+      ctx.arc(5.1, -33, 0.9, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Nose
+    ctx.fillStyle = COL.outline;
+    ctx.beginPath();
+    ctx.ellipse(0, -27.5, 3, 2, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Big goofy open mouth while gulping the cat, otherwise happy pink tongue
+    const mouthOpen = isSwallower && swP < 0.52
+      ? Math.sin((swP / 0.52) * Math.PI)
+      : 0;
+    if (mouthOpen > 0.05) {
+      const mw = 8 + mouthOpen * 10;
+      const mh = 5 + mouthOpen * 13;
+      ctx.fillStyle = '#5c1f24';
+      ctx.strokeStyle = COL.outline;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(0, -20 + mouthOpen * 2, mw, mh, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Cute pink tongue inside wide mouth
+      ctx.fillStyle = '#f08fa0';
+      ctx.beginPath();
+      ctx.ellipse(0, -15 + mouthOpen * 6, mw * 0.55, mh * 0.38, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.fillStyle = '#f08fa0';
+      ctx.beginPath();
+      ctx.ellipse(0, -21, 3.6, 4.6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = COL.outline;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+    }
+
+    // Floating zzz when napping
+    if (d.state === 'nap') {
+      const zOff = (elapsed * 18 + d.phase * 4) % 18;
+      ctx.fillStyle = COL.outline;
+      ctx.font = 'bold 12px -apple-system, sans-serif';
+      ctx.fillText('z', 14, -44 - zOff * 0.7);
+      ctx.font = 'bold 15px -apple-system, sans-serif';
+      ctx.fillText('Z', 22, -52 - zOff * 0.8);
+    }
+
+    // Tiny speech bubble
+    if (d.bubbleTimer > 0 && d.bubble) {
+      ctx.globalAlpha = Math.min(1, d.bubbleTimer * 2.5);
+      ctx.fillStyle = '#fffaf0';
+      ctx.strokeStyle = COL.outline;
+      ctx.lineWidth = 1.8;
+      drawRoundRect(-22, -68, 44, 21, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = COL.outline;
+      ctx.font = 'bold 11px -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(d.bubble, 0, -57);
+      ctx.globalAlpha = 1;
+    }
+
+    ctx.restore();
+    ctx.restore();
+  }
+
+  function drawFish() {
+    if (!fish || fish.caught) return;
+    const sy = worldToScreenY(fish.y);
+    if (sy < -40 || sy > VIEW_H + 40) return;
+
+    const dir = fish.vx >= 0 ? 1 : -1;
+    ctx.save();
+    ctx.translate(fish.x, sy);
+    ctx.scale(dir, 1);
+
+    // Subtle soft glow ring
+    ctx.fillStyle = 'rgba(247, 217, 89, 0.25)';
+    ctx.beginPath();
+    ctx.arc(0, 0, 22 + Math.sin(elapsed * 6) * 3, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = COL.outline;
+    ctx.lineWidth = 2.2;
+    ctx.lineJoin = 'round';
+
+    // Tail fin
+    ctx.fillStyle = COL.fishBody;
+    ctx.beginPath();
+    ctx.moveTo(-12, 0);
+    ctx.lineTo(-22, -8);
+    ctx.lineTo(-22, 8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Body
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 14, 9.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Eye
+    ctx.fillStyle = COL.outline;
+    ctx.beginPath();
+    ctx.arc(6, -2, 2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // "2x" tiny label below fish
+    ctx.scale(dir, 1);
+    ctx.fillStyle = COL.outline;
+    ctx.font = 'bold 11px -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('2×', 0, 22);
+
+    ctx.restore();
+  }
+
+  function drawCat() {
+    let drawX = catX;
+    let drawY = catY;
+    let swallowScale = 1;
+    let swallowRot = 0;
+
+    if (swallowDog) {
+      const p = clamp(swallowTimer / SWALLOW_DUR, 0, 1);
+      if (p >= 0.48) return; // cat is already gulped inside the dog!
+      const t = clamp(p / 0.46, 0, 1);
+      const eased = t * t;
+      const mouthX = swallowDog.x;
+      const mouthY = swallowDog.branch.y + 18;
+      drawX = swallowStartX + (mouthX - swallowStartX) * eased;
+      drawY = swallowStartY + (mouthY - swallowStartY) * eased;
+      swallowScale = 1 - eased * 0.82;
+      swallowRot = t * 1.4;
+    }
+
+    const sy = worldToScreenY(drawY);
+    ctx.save();
+    ctx.translate(drawX, sy - 22);
+
+    if (swallowDog) {
+      ctx.rotate(swallowRot);
+      ctx.scale(swallowScale, swallowScale);
+    } else if (phase === 'over') {
+      ctx.rotate(catSpin);
+    } else {
+      const tilt = clamp(catVx * 0.00075, -0.24, 0.24);
+      ctx.rotate(tilt);
+    }
+
+    const stretchY = swallowDog ? 1 : (1 + clamp(catVy * 0.00022, -0.1, 0.14) + catSquash);
+    const stretchX = swallowDog ? 1 : (1 / Math.max(0.75, stretchY));
+    ctx.scale(stretchX, stretchY);
+
+    ctx.strokeStyle = COL.outline;
+    ctx.lineWidth = 2.4;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+
+    // Tail
+    const tailSwing = Math.sin(elapsed * 9) * 0.3;
+    ctx.save();
+    ctx.translate(-catFacing * 15, 4);
+    ctx.rotate(-catFacing * (0.9 + tailSwing));
+    ctx.fillStyle = COL.catFur;
+    drawRoundRect(-4.5, -24, 9, 24, 4.5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    // Little outstretched legs
+    ctx.fillStyle = COL.catFur;
+    if (catVy > 0) {
+      // Arms up soaring
+      ctx.beginPath();
+      ctx.ellipse(-18, -6, 6, 4.5, -0.6, 0, Math.PI * 2);
+      ctx.ellipse(18, -6, 6, 4.5, 0.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      // Paws tucked / ready to land
+      ctx.beginPath();
+      ctx.ellipse(-15, 6, 5.5, 4.5, 0.4, 0, Math.PI * 2);
+      ctx.ellipse(15, 6, 5.5, 4.5, -0.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    // Back feet
+    ctx.beginPath();
+    ctx.ellipse(-9, 17, 6, 5, -0.2, 0, Math.PI * 2);
+    ctx.ellipse(9, 17, 6, 5, 0.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Torso
+    ctx.fillStyle = COL.catFur;
+    ctx.beginPath();
+    ctx.ellipse(0, 6, 15, 13.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Cream belly
+    ctx.fillStyle = COL.catBelly;
+    ctx.beginPath();
+    ctx.ellipse(0, 8, 9, 8.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Ears
+    ctx.fillStyle = COL.catFur;
+    ctx.beginPath();
+    ctx.moveTo(-16, -12);
+    ctx.lineTo(-14, -30);
+    ctx.lineTo(-3, -18);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(16, -12);
+    ctx.lineTo(14, -30);
+    ctx.lineTo(3, -18);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Pink inner ears
+    ctx.fillStyle = COL.catPink;
+    ctx.beginPath();
+    ctx.moveTo(-13, -15);
+    ctx.lineTo(-12, -25);
+    ctx.lineTo(-6, -18);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(13, -15);
+    ctx.lineTo(12, -25);
+    ctx.lineTo(6, -18);
+    ctx.closePath();
+    ctx.fill();
+
+    // Head
+    ctx.fillStyle = COL.catFur;
+    ctx.beginPath();
+    ctx.ellipse(0, -10, 18.5, 15, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Forehead tabby stripes
+    ctx.strokeStyle = COL.catStripe;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(-5, -22); ctx.lineTo(-4, -17);
+    ctx.moveTo(0, -24);  ctx.lineTo(0, -18);
+    ctx.moveTo(5, -22);  ctx.lineTo(4, -17);
+    ctx.stroke();
+
+    // Rosy cheeks
+    ctx.fillStyle = 'rgba(243, 152, 142, 0.72)';
+    ctx.beginPath();
+    ctx.ellipse(-11, -5, 4, 2.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(11, -5, 4, 2.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Eyes
+    ctx.strokeStyle = COL.outline;
+    ctx.fillStyle = COL.outline;
+    ctx.lineWidth = 2.2;
+    if (phase === 'over') {
+      // Surprised X eyes on cartoon tumble
+      [-7, 7].forEach((ex) => {
+        ctx.beginPath();
+        ctx.moveTo(ex - 3, -13); ctx.lineTo(ex + 3, -7);
+        ctx.moveTo(ex + 3, -13); ctx.lineTo(ex - 3, -7);
+        ctx.stroke();
+      });
+    } else {
+      ctx.beginPath();
+      ctx.arc(-7, -10, 2.7, 0, Math.PI * 2);
+      ctx.arc(7, -10, 2.7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(-7.8, -11, 1, 0, Math.PI * 2);
+      ctx.arc(6.2, -11, 1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Little smile
+    ctx.beginPath();
+    if (phase === 'over') {
+      ctx.arc(0, -3, 3.2, 0, Math.PI * 2);
+    } else {
+      ctx.moveTo(-4, -5);
+      ctx.quadraticCurveTo(-2, -2, 0, -5);
+      ctx.quadraticCurveTo(2, -2, 4, -5);
+    }
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawTrail() {
+    for (let i = 0; i < trail.length; i++) {
+      const t = trail[i];
+      const alpha = (t.life / t.maxLife) * 0.72;
+      const sy = worldToScreenY(t.y);
+      ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(t.x, sy, 3.4 * (t.life / t.maxLife) + 1.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawParticlesAndPopups() {
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+      const sy = worldToScreenY(p.y);
+      ctx.globalAlpha = clamp(p.life / p.maxLife, 0, 1);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, sy, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    for (let i = 0; i < popups.length; i++) {
+      const p = popups[i];
+      const sy = worldToScreenY(p.y);
+      const a = clamp(p.life / p.maxLife, 0, 1);
+      ctx.globalAlpha = a;
+      ctx.font = p.big ? 'bold 24px -apple-system, sans-serif' : 'bold 18px -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#fffaf0';
+      ctx.strokeText(p.text, p.x, sy);
+      ctx.fillStyle = p.color;
+      ctx.fillText(p.text, p.x, sy);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawHUD() {
+    if (phase === 'playing' || phase === 'over') {
+      // Compact top-right cream HUD pill: score (no 'm') and actual height climbed
+      const pillW = 108;
+      const pillH = bonusScore > 0 ? 50 : 38;
+      const pillX = VIEW_W - pillW - 16;
+      const pillY = 16;
+      ctx.fillStyle = COL.pillBg;
+      ctx.strokeStyle = COL.outline;
+      ctx.lineWidth = 2;
+      drawRoundRect(pillX, pillY, pillW, pillH, 19);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = COL.pillText;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      if (bonusScore > 0) {
+        ctx.font = 'bold 20px -apple-system, sans-serif';
+        ctx.fillText(`${score}`, pillX + pillW * 0.5, pillY + 18);
+        ctx.fillStyle = '#7a5a42';
+        ctx.font = 'bold 12px -apple-system, sans-serif';
+        ctx.fillText(`${height} m`, pillX + pillW * 0.5, pillY + 37);
+      } else {
+        ctx.font = 'bold 20px -apple-system, sans-serif';
+        ctx.fillText(`${height} m`, pillX + pillW * 0.5, pillY + pillH * 0.5 + 0.5);
+      }
+    }
+  }
+
+  function drawTitleOverlay() {
+    // Replaced by DOM player picker & confirm overlays
+  }
+
+  function drawGameOverOverlay() {
+    const cardDelay = swallowDog ? SWALLOW_DUR : 0.25;
+    if (phase !== 'over' || overTimer < cardDelay) return;
+    const alpha = clamp((overTimer - cardDelay) / 0.22, 0, 1);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = 'rgba(59, 36, 22, 0.26)';
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+
+    // Card
+    ctx.fillStyle = '#fffaf0';
+    ctx.strokeStyle = COL.outline;
+    ctx.lineWidth = 3.5;
+    drawRoundRect(52, 276, VIEW_W - 104, 240, 28);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = COL.outline;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    ctx.font = '900 32px -apple-system, sans-serif';
+    ctx.fillText(knockedByDog ? 'Bonk!' : 'Oops!', VIEW_W * 0.5, 326);
+
+    ctx.font = 'bold 18px -apple-system, sans-serif';
+    ctx.fillStyle = '#7a5a42';
+    ctx.fillText('SCORE', VIEW_W * 0.5 - 64, 376);
+    ctx.fillText('BEST', VIEW_W * 0.5 + 64, 376);
+
+    ctx.font = '900 30px -apple-system, sans-serif';
+    ctx.fillStyle = COL.outline;
+    ctx.fillText(`${score}`, VIEW_W * 0.5 - 64, 412);
+    ctx.fillText(`${best}`, VIEW_W * 0.5 + 64, 412);
+
+    // Retry button
+    ctx.fillStyle = COL.btnBg;
+    ctx.strokeStyle = COL.outline;
+    ctx.lineWidth = 3;
+    drawRoundRect(VIEW_W * 0.5 - 98, 444, 196, 52, 26);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = COL.btnText;
+    ctx.font = 'bold 21px -apple-system, sans-serif';
+    ctx.fillText('Tap to retry', VIEW_W * 0.5, 471);
+
+    ctx.restore();
+  }
+
+  function render() {
+    ctx.save();
+    ctx.scale(scale, scale);
+
+    if (shakeTime > 0) {
+      const m = shakeTime * 18;
+      ctx.translate(rand(-m, m), rand(-m, m));
+    }
+
+    drawSkyAndScenery();
+    drawTrunk();
+
+    // Draw branches first, then dogs on them
+    for (let i = 0; i < branches.length; i++) drawBranch(branches[i]);
+    for (let i = 0; i < dogs.length; i++) drawDog(dogs[i]);
+
+    drawFish();
+    drawTrail();
+    drawCat();
+    drawParticlesAndPopups();
+
+    if (hitFlash > 0) {
+      ctx.fillStyle = `rgba(255, 255, 255, ${(hitFlash * 1.4).toFixed(3)})`;
+      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    }
+
+    drawHUD();
+    drawTitleOverlay();
+    drawGameOverOverlay();
+
+    ctx.restore();
+  }
+
+  // Main loop with clamped dt
+  let lastTs = 0;
+  function loop(ts) {
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+    lastTs = ts;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  // Expose state for automated testing
+  window.__game = {
+    state: () => ({
+      phase,
+      screen,
+      selectedPlayer,
+      confirmedPlayer,
+      catX,
+      catY,
+      catVy,
+      camY,
+      height,
+      score,
+      best,
+      dogs: dogs.map((d) => ({
+        x: d.x,
+        y: d.branch.y,
+        state: d.state,
+        vx: d.vx,
+      })),
+      branches: branches.map((b) => ({
+        y: b.y,
+        side: b.side,
+        leaf0: b.leaf0,
+        leaf1: b.leaf1,
+        dogs: b.dogs.slice(),
+        collapsed: b.collapsed,
+        collapseProgress: b.collapseProgress,
+      })),
+      swallow: {
+        active: Boolean(swallowDog),
+        progress: swallowDog ? clamp(swallowTimer / SWALLOW_DUR, 0, 1) : 0,
+        dogX: swallowDog ? swallowDog.x : null,
+        dogY: swallowDog ? swallowDog.branch.y : null,
+      },
+    }),
+    debugHitDog: () => {
+      if (phase !== 'playing') return { found: false };
+      let bestDog = null;
+      let bestDist = Infinity;
+      for (let i = 0; i < dogs.length; i++) {
+        const d = dogs[i];
+        if (d.branch.collapsed) continue;
+        const dy = Math.abs(d.branch.y - catY);
+        if (dy < bestDist) {
+          bestDist = dy;
+          bestDog = d;
+        }
+      }
+      if (!bestDog) return { found: false };
+      catX = bestDog.x;
+      catY = bestDog.branch.y + 16;
+      catPrevY = catY + 4;
+      catVy = -60;
+      targetDeltaX = 0;
+      return { found: true, x: bestDog.x, y: bestDog.branch.y };
+    },
+  };
+
+  // --- Player picker, confirm screen & Cat Tree score server API ---
+  const titleOverlay = document.getElementById('titleOverlay');
+  const confirmOverlay = document.getElementById('confirmOverlay');
+  const confirmText = document.getElementById('confirmText');
+  const confirmBackBtn = document.getElementById('confirmBackBtn');
+  const confirmPlayBtn = document.getElementById('confirmPlayBtn');
+  const playerWheel = document.getElementById('playerWheel');
+  const playerOther = document.getElementById('playerOther');
+  const playerAddBtn = document.getElementById('playerAddBtn');
+  const playerOtherMsg = document.getElementById('playerOtherMsg');
+  const playingAsLine = document.getElementById('playingAsLine');
+  const startBtn = document.getElementById('startBtn');
+
+  const WHEEL_ROW_H = 38;
+  let sharedPlayers = [];
+  let sharedPlayersLoaded = false;
+  let wheelIgnoreScroll = false;
+  let wheelScrollGen = 0;
+  let wheelSnapTimer = 0;
+  let wheelDrag = null;
+
+  function canonKey(name) {
+    return String(name || '').trim().toLowerCase();
+  }
+  function sanitizePlayerName(name) {
+    const n = String(name || '').trim().slice(0, 20);
+    return n || 'Walker';
+  }
+  function loadStore() {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          return {
+            lastPlayer: parsed.lastPlayer || 'Walker',
+            bests: parsed.bests && typeof parsed.bests === 'object' ? parsed.bests : {},
+            lastPlayed: parsed.lastPlayed && typeof parsed.lastPlayed === 'object' ? parsed.lastPlayed : {},
+            custom: Array.isArray(parsed.custom) ? parsed.custom : [],
+          };
+        }
+      }
+    } catch (_) {}
+    return { lastPlayer: 'Walker', bests: {}, lastPlayed: {}, custom: [] };
+  }
+  function saveStore(store) {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (_) {}
+  }
+  function playerLocalBest(name) {
+    const s = loadStore();
+    const key = canonKey(name);
+    let val = 0;
+    for (const k of Object.keys(s.bests)) {
+      if (canonKey(k) === key && Number(s.bests[k]) > val) val = Number(s.bests[k]);
+    }
+    return val;
+  }
+  function playerLocalLastPlayed(name) {
+    const s = loadStore();
+    const key = canonKey(name);
+    let val = 0;
+    for (const k of Object.keys(s.lastPlayed)) {
+      if (canonKey(k) === key && Number(s.lastPlayed[k]) > val) val = Number(s.lastPlayed[k]);
+    }
+    return val || null;
+  }
+  function upsertLocalPlayer(name, newBest, newLastPlayed) {
+    const n = sanitizePlayerName(name);
+    const key = canonKey(n);
+    const s = loadStore();
+    let bestKey = n;
+    for (const k of Object.keys(s.bests)) {
+      if (canonKey(k) === key) { bestKey = k; break; }
+    }
+    if (newBest != null && Number(newBest) > (Number(s.bests[bestKey]) || 0)) {
+      s.bests[bestKey] = Math.floor(Number(newBest));
+    }
+    let lpKey = n;
+    for (const k of Object.keys(s.lastPlayed)) {
+      if (canonKey(k) === key) { lpKey = k; break; }
+    }
+    if (newLastPlayed != null && Number(newLastPlayed) > (Number(s.lastPlayed[lpKey]) || 0)) {
+      s.lastPlayed[lpKey] = Math.floor(Number(newLastPlayed));
+    }
+    if (!s.custom.some((x) => canonKey(x) === key) && !PRESET_PLAYERS.some((x) => canonKey(x) === key)) {
+      s.custom.push(n);
+    }
+    s.lastPlayer = n;
+    saveStore(s);
+  }
+  function mergeDisplayPlayers() {
+    const byKey = {};
+    function add(name, pBest, lp) {
+      const n = String(name || '').trim().slice(0, 20);
+      if (!n) return;
+      const key = canonKey(n);
+      const bVal = (pBest != null && Number.isFinite(Number(pBest))) ? Number(pBest) : null;
+      const lpVal = (lp != null && Number.isFinite(Number(lp)) && Number(lp) > 0) ? Number(lp) : null;
+      if (!byKey[key]) {
+        byKey[key] = { name: n, best: bVal, last_played: lpVal };
+        return;
+      }
+      if (bVal != null && (byKey[key].best == null || bVal > byKey[key].best)) byKey[key].best = bVal;
+      if (lpVal != null && (byKey[key].last_played == null || lpVal > byKey[key].last_played)) byKey[key].last_played = lpVal;
+    }
+    if (sharedPlayers.length) {
+      for (let i = 0; i < sharedPlayers.length; i++) {
+        const p = sharedPlayers[i];
+        add(p.name, p.best, p.last_played);
+      }
+    } else {
+      for (let i = 0; i < PRESET_PLAYERS.length; i++) add(PRESET_PLAYERS[i], null, null);
+    }
+    const local = loadStore();
+    for (let i = 0; i < local.custom.length; i++) add(local.custom[i], null, null);
+    if (!sharedPlayersLoaded) {
+      for (const k of Object.keys(local.bests)) add(k, local.bests[k], null);
+      for (const k of Object.keys(local.lastPlayed)) add(k, null, local.lastPlayed[k]);
+    }
+    for (const key of Object.keys(byKey)) {
+      const row = byKey[key];
+      const lb = playerLocalBest(row.name);
+      if (lb > 0 && (row.best == null || lb > row.best)) row.best = lb;
+      const lp = playerLocalLastPlayed(row.name);
+      if (lp && (row.last_played == null || lp > row.last_played)) row.last_played = lp;
+    }
+    const played = [];
+    const never = [];
+    for (const key of Object.keys(byKey)) {
+      if (byKey[key].last_played != null) played.push(byKey[key]);
+      else never.push(byKey[key]);
+    }
+    played.sort((a, b) => b.last_played - a.last_played || a.name.localeCompare(b.name));
+    const presetIdx = {};
+    for (let i = 0; i < PRESET_PLAYERS.length; i++) presetIdx[canonKey(PRESET_PLAYERS[i])] = i;
+    never.sort((a, b) => {
+      const ia = presetIdx[canonKey(a.name)];
+      const ib = presetIdx[canonKey(b.name)];
+      const aDef = ia !== undefined;
+      const bDef = ib !== undefined;
+      if (aDef && bDef) return ia - ib;
+      if (aDef) return -1;
+      if (bDef) return 1;
+      return a.name.localeCompare(b.name);
+    });
+    return played.concat(never);
+  }
+  function formatBest(v) {
+    if (v == null || !Number.isFinite(Number(v)) || Number(v) <= 0) return '—';
+    return String(Math.floor(Number(v)));
+  }
+  function formatLastPlayed(ts) {
+    if (ts == null || !Number.isFinite(Number(ts)) || Number(ts) <= 0) return '—';
+    const d = new Date(Number(ts) * 1000);
+    if (isNaN(d.getTime())) return '—';
+    const now = new Date();
+    const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const startThat = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    const diffDays = Math.round((startToday - startThat) / 86400000);
+    if (diffDays === 0) return 'Today';
+    if (diffDays === 1) return 'Yesterday';
+    return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  }
+  function showPlayerMsg(text) {
+    if (playerOtherMsg) playerOtherMsg.textContent = text || '';
+  }
+  function updatePlayingAsLine(name) {
+    if (playingAsLine) playingAsLine.textContent = 'Playing as: ' + sanitizePlayerName(name);
+  }
+  function wheelRowHeight() {
+    const row = playerWheel && playerWheel.querySelector('.player-row');
+    return (row && row.offsetHeight) ? row.offsetHeight : WHEEL_ROW_H;
+  }
+  function paintWheelTransforms() {
+    if (!playerWheel) return;
+    const rows = playerWheel.querySelectorAll('.player-row');
+    const rect = playerWheel.getBoundingClientRect();
+    if (!(rect.height > 8)) return;
+    const mid = rect.top + rect.height / 2;
+    const rh = wheelRowHeight() || 1;
+    let centerName = null;
+    let centerDist = 1e9;
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      const r = row.getBoundingClientRect();
+      const dist = (r.top + r.height / 2 - mid) / rh;
+      const ad = Math.abs(dist);
+      row.style.opacity = String(Math.max(0.68, 1 - ad * 0.14));
+      row.style.transform = `scale(${Math.max(0.94, 1 - ad * 0.03).toFixed(3)})`;
+      if (ad < centerDist) {
+        centerDist = ad;
+        centerName = row.getAttribute('data-name');
+      }
+      if (ad < 0.45) row.classList.add('is-selected');
+      else row.classList.remove('is-selected');
+    }
+    if (centerName) updatePlayingAsLine(wheelIgnoreScroll ? selectedPlayer : centerName);
+  }
+  function nameAtWheelCenter() {
+    if (!playerWheel) return selectedPlayer;
+    const rows = playerWheel.querySelectorAll('.player-row');
+    if (!rows.length) return selectedPlayer;
+    const rect = playerWheel.getBoundingClientRect();
+    const mid = rect.top + rect.height / 2;
+    let bestRow = rows[0];
+    let bestDist = 1e9;
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i].getBoundingClientRect();
+      const d = Math.abs(r.top + r.height / 2 - mid);
+      if (d < bestDist) { bestDist = d; bestRow = rows[i]; }
+    }
+    return bestRow.getAttribute('data-name') || selectedPlayer;
+  }
+  function highlightWheelName(name) {
+    if (!playerWheel) return;
+    const key = canonKey(name);
+    const rows = playerWheel.querySelectorAll('.player-row');
+    for (let i = 0; i < rows.length; i++) {
+      if (canonKey(rows[i].getAttribute('data-name') || '') === key) rows[i].classList.add('is-selected');
+      else rows[i].classList.remove('is-selected');
+    }
+  }
+  function scrollWheelToName(name, instant) {
+    if (!playerWheel) return;
+    const key = canonKey(name);
+    const rows = playerWheel.querySelectorAll('.player-row');
+    let idx = -1;
+    for (let i = 0; i < rows.length; i++) {
+      if (canonKey(rows[i].getAttribute('data-name') || '') === key) { idx = i; break; }
+    }
+    if (idx < 0) return;
+    const rh = wheelRowHeight();
+    const top = idx * rh;
+    wheelScrollGen++;
+    const gen = wheelScrollGen;
+    wheelIgnoreScroll = true;
+    const pin = () => {
+      if (gen !== wheelScrollGen) return;
+      playerWheel.scrollTop = top;
+      paintWheelTransforms();
+    };
+    pin();
+    requestAnimationFrame(pin);
+    if (!instant) {
+      try { playerWheel.scrollTo({ top, behavior: 'smooth' }); } catch (_) { playerWheel.scrollTop = top; }
+    }
+    setTimeout(() => {
+      if (gen !== wheelScrollGen) return;
+      playerWheel.scrollTop = top;
+      wheelIgnoreScroll = false;
+      paintWheelTransforms();
+    }, instant ? 60 : 300);
+  }
+  function setSelectedPlayer(name) {
+    selectedPlayer = sanitizePlayerName(name);
+    const s = loadStore();
+    s.lastPlayer = selectedPlayer;
+    saveStore(s);
+    highlightWheelName(selectedPlayer);
+    updatePlayingAsLine(selectedPlayer);
+    // Sync displayed best for selected player
+    const list = mergeDisplayPlayers();
+    const found = list.find((p) => canonKey(p.name) === canonKey(selectedPlayer));
+    best = Math.max(0, found && found.best != null ? Math.floor(Number(found.best)) : 0);
+  }
+  function renderPlayerWheel(keepScroll) {
+    if (!playerWheel) return;
+    const list = mergeDisplayPlayers();
+    const prevTop = playerWheel.scrollTop;
+    playerWheel.textContent = '';
+
+    const padTop = document.createElement('div');
+    padTop.className = 'player-wheel-pad';
+    padTop.setAttribute('aria-hidden', 'true');
+    playerWheel.appendChild(padTop);
+
+    for (let i = 0; i < list.length; i++) {
+      const p = list[i];
+      const row = document.createElement('div');
+      row.className = 'player-row';
+      row.setAttribute('data-name', p.name);
+      row.setAttribute('role', 'option');
+
+      const ck = document.createElement('span');
+      ck.className = 'player-row-check';
+      ck.setAttribute('aria-hidden', 'true');
+      const nm = document.createElement('span');
+      nm.className = 'player-row-name';
+      nm.textContent = p.name;
+      const bt = document.createElement('span');
+      bt.className = 'player-row-best';
+      bt.textContent = formatBest(p.best);
+      const lp = document.createElement('span');
+      lp.className = 'player-row-played';
+      lp.textContent = formatLastPlayed(p.last_played);
+
+      row.appendChild(ck);
+      row.appendChild(nm);
+      row.appendChild(bt);
+      row.appendChild(lp);
+      playerWheel.appendChild(row);
+    }
+
+    const padBot = document.createElement('div');
+    padBot.className = 'player-wheel-pad';
+    padBot.setAttribute('aria-hidden', 'true');
+    playerWheel.appendChild(padBot);
+
+    if (keepScroll) {
+      playerWheel.scrollTop = prevTop;
+      highlightWheelName(selectedPlayer);
+      updatePlayingAsLine(selectedPlayer);
+      paintWheelTransforms();
+    } else {
+      wheelIgnoreScroll = true;
+      highlightWheelName(selectedPlayer);
+      updatePlayingAsLine(selectedPlayer);
+      scrollWheelToName(selectedPlayer, true);
+      requestAnimationFrame(() => scrollWheelToName(selectedPlayer, true));
+    }
+  }
+  function onWheelSettled() {
+    if (wheelIgnoreScroll) return;
+    const n = nameAtWheelCenter();
+    if (n && canonKey(n) !== canonKey(selectedPlayer)) setSelectedPlayer(n);
+    else updatePlayingAsLine(selectedPlayer);
+  }
+  function bindPlayerWheel() {
+    if (!playerWheel) return;
+    const stop = (e) => e.stopPropagation();
+    playerWheel.addEventListener('scroll', () => {
+      paintWheelTransforms();
+      if (wheelIgnoreScroll) return;
+      clearTimeout(wheelSnapTimer);
+      wheelSnapTimer = setTimeout(onWheelSettled, 90);
+    }, { passive: true });
+    playerWheel.addEventListener('pointerdown', (e) => {
+      stop(e);
+      if (e.pointerType === 'touch') return;
+      wheelDrag = { id: e.pointerId, y: e.clientY, top: playerWheel.scrollTop, moved: false };
+    });
+    playerWheel.addEventListener('pointermove', (e) => {
+      if (!wheelDrag || e.pointerId !== wheelDrag.id) return;
+      const dy = e.clientY - wheelDrag.y;
+      if (Math.abs(dy) > 4) wheelDrag.moved = true;
+      playerWheel.scrollTop = wheelDrag.top - dy;
+    });
+    playerWheel.addEventListener('pointerup', (e) => {
+      stop(e);
+      if (wheelDrag && e.pointerId === wheelDrag.id) {
+        const dragged = wheelDrag.moved;
+        wheelDrag = null;
+        if (dragged) {
+          playerWheel._skipClick = true;
+          onWheelSettled();
+        }
+      }
+    });
+    playerWheel.addEventListener('pointercancel', () => { wheelDrag = null; });
+    playerWheel.addEventListener('click', (e) => {
+      stop(e);
+      if (playerWheel._skipClick) { playerWheel._skipClick = false; return; }
+      const row = e.target && e.target.closest ? e.target.closest('.player-row') : null;
+      if (!row) return;
+      const n = row.getAttribute('data-name');
+      if (n) {
+        setSelectedPlayer(n);
+        scrollWheelToName(n, true);
+      }
+    });
+  }
+
+  // API helpers (strictly /api/cat-tree/*)
+  function fetchPlayersFromServer() {
+    if (!SCORE_API_BASE) return Promise.resolve(null);
+    return fetch(`${SCORE_API_BASE}/api/cat-tree/players`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!data || !Array.isArray(data.players)) return null;
+        sharedPlayers = data.players
+          .filter((p) => p && typeof p.name === 'string')
+          .map((p) => ({
+            name: String(p.name).trim().slice(0, 20),
+            best: p.best != null ? Number(p.best) : null,
+            last_played: p.last_played != null ? Number(p.last_played) : null,
+          }));
+        sharedPlayersLoaded = true;
+        // Cache into localStorage for offline fallback
+        const s = loadStore();
+        for (let i = 0; i < sharedPlayers.length; i++) {
+          const p = sharedPlayers[i];
+          if (p.best != null && p.best > (Number(s.bests[p.name]) || 0)) s.bests[p.name] = Math.floor(p.best);
+          if (p.last_played != null && p.last_played > (Number(s.lastPlayed[p.name]) || 0)) s.lastPlayed[p.name] = Math.floor(p.last_played);
+        }
+        saveStore(s);
+        renderPlayerWheel(screen === 'picker');
+        return sharedPlayers;
+      })
+      .catch(() => null);
+  }
+  function registerPlayerOnServer(name) {
+    if (!SCORE_API_BASE) return Promise.resolve({ ok: true, offline: true, name });
+    return fetch(`${SCORE_API_BASE}/api/cat-tree/players`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name }),
+    })
+      .then(async (res) => {
+        if (res.ok) {
+          const payload = await res.json().catch(() => ({ name }));
+          return { ok: true, payload };
+        }
+        const errData = await res.json().catch(() => ({}));
+        return { ok: false, status: res.status, error: errData.error || 'Could not add name.' };
+      })
+      .catch(() => ({ ok: true, offline: true, name }));
+  }
+  function recordPlay(name) {
+    const n = sanitizePlayerName(name);
+    const nowSec = Math.floor(Date.now() / 1000);
+    upsertLocalPlayer(n, null, nowSec);
+    if (!SCORE_API_BASE) return Promise.resolve(null);
+    return fetch(`${SCORE_API_BASE}/api/cat-tree/plays`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: n }),
+    }).catch(() => null);
+  }
+  function recordAndSubmitScore(name, runScore) {
+    const n = sanitizePlayerName(name);
+    const sc = Math.max(0, Math.floor(Number(runScore) || 0));
+    const nowSec = Math.floor(Date.now() / 1000);
+    upsertLocalPlayer(n, sc, nowSec);
+    // Keep sharedPlayers entry in sync locally too
+    const found = sharedPlayers.find((p) => canonKey(p.name) === canonKey(n));
+    if (found) {
+      if (found.best == null || sc > found.best) found.best = sc;
+      found.last_played = nowSec;
+    }
+    if (!SCORE_API_BASE) return Promise.resolve(null);
+    return fetch(`${SCORE_API_BASE}/api/cat-tree/scores`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: n, score: sc }),
+    }).catch(() => null);
+  }
+
+  function addTypedPlayer() {
+    if (!playerOther) return Promise.resolve(false);
+    const raw = String(playerOther.value || '').trim().slice(0, 20);
+    if (!raw) {
+      showPlayerMsg('');
+      return Promise.resolve(true);
+    }
+    if (raw.length < 1 || raw.length > 20) {
+      showPlayerMsg('Enter 1–20 characters.');
+      return Promise.resolve(false);
+    }
+    showPlayerMsg('');
+    upsertLocalPlayer(raw, null, null);
+    setSelectedPlayer(raw);
+    playerOther.value = '';
+    renderPlayerWheel(false);
+    return registerPlayerOnServer(raw).then((res) => {
+      if (!res || res.ok) {
+        const p = res && res.payload;
+        if (p && p.name) {
+          const exists = sharedPlayers.find((x) => canonKey(x.name) === canonKey(p.name));
+          if (!exists) {
+            sharedPlayers.push({
+              name: p.name,
+              best: p.best != null ? Number(p.best) : null,
+              last_played: p.last_played != null ? Number(p.last_played) : null,
+            });
+          }
+          setSelectedPlayer(p.name);
+          renderPlayerWheel(false);
+        }
+        return true;
+      }
+      if (res.status === 400 || res.status === 429) {
+        showPlayerMsg(res.error || 'Try another name.');
+      }
+      return false;
+    });
+  }
+
+  function showPickerScreen() {
+    screen = 'picker';
+    phase = 'title';
+    titleOverlay.classList.remove('hidden');
+    confirmOverlay.classList.add('hidden');
+    renderPlayerWheel(false);
+    scrollWheelToName(selectedPlayer, true);
+  }
+
+  function showConfirmScreen() {
+    const typed = playerOther ? String(playerOther.value || '').trim() : '';
+    const go = () => {
+      screen = 'confirm';
+      confirmText.textContent = `Confirm you're playing as ${selectedPlayer}`;
+      titleOverlay.classList.add('hidden');
+      confirmOverlay.classList.remove('hidden');
+    };
+    if (typed) {
+      addTypedPlayer().then((ok) => { if (ok) go(); });
+    } else {
+      go();
+    }
+  }
+
+  // Stop touch/pointer events on DOM overlays from propagating to canvas
+  [titleOverlay, confirmOverlay].forEach((el) => {
+    if (!el) return;
+    el.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
+    el.addEventListener('touchmove', (e) => e.stopPropagation(), { passive: true });
+    el.addEventListener('touchend', (e) => e.stopPropagation(), { passive: true });
+    el.addEventListener('mousedown', (e) => e.stopPropagation());
+  });
+
+  if (playerAddBtn) {
+    playerAddBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      ensureAudio();
+      addTypedPlayer();
+    });
+  }
+  if (playerOther) {
+    playerOther.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addTypedPlayer();
+        playerOther.blur();
+      }
+    });
+  }
+  if (startBtn) {
+    startBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      ensureAudio();
+      playTone(340, 520, 0.08, 'sine', 0.06);
+      showConfirmScreen();
+    });
+  }
+  if (confirmBackBtn) {
+    confirmBackBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      ensureAudio();
+      playTone(300, 220, 0.08, 'sine', 0.06);
+      showPickerScreen();
+    });
+  }
+  if (confirmPlayBtn) {
+    confirmPlayBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      ensureAudio();
+      confirmedPlayer = selectedPlayer;
+      const list = mergeDisplayPlayers();
+      const found = list.find((p) => canonKey(p.name) === canonKey(confirmedPlayer));
+      best = Math.max(0, found && found.best != null ? Math.floor(Number(found.best)) : 0);
+      titleOverlay.classList.add('hidden');
+      confirmOverlay.classList.add('hidden');
+      screen = 'playing';
+      resetGame(true);
+      recordPlay(confirmedPlayer);
+      playTone(360, 620, 0.12, 'sine', 0.08);
+    });
+  }
+
+  // Initialize player picker from localStorage & refresh from server
+  const initialStore = loadStore();
+  selectedPlayer = sanitizePlayerName(initialStore.lastPlayer || 'Walker');
+  bindPlayerWheel();
+  renderPlayerWheel(false);
+  fetchPlayersFromServer();
+
+  initScenery();
+  resetGame(false);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
