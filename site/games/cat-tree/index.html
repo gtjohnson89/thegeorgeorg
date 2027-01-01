@@ -1358,26 +1358,30 @@
     }
 
     // Check branch landings (only while falling, and never on collapsed branches)
+    // The starting ground (side === 'both') is permanent and catches the cat across the visible width while on screen.
     // Generous at outer branch tips, tight at trunk edge so cat won't bounce from middle of trunk
     if (catVy < 0) {
       const trunkPad = 4;
       for (let i = 0; i < branches.length; i++) {
         const b = branches[i];
         if (b.collapsed) continue;
+        if (b.side === 'both' && b.y < camY) continue;
         if (catPrevY >= b.y - 6 && catY <= b.y + 4) {
-          const hit = b.side === 'left'
+          const hit = b.side === 'both'
+            ? true
+            : b.side === 'left'
             ? (catX + CAT_LAND_HW >= b.leaf0 && catX <= b.leaf1 + trunkPad)
-            : b.side === 'right'
-            ? (catX >= b.leaf0 - trunkPad && catX - CAT_LAND_HW <= b.leaf1)
-            : (catX + CAT_LAND_HW >= b.leaf0 && catX - CAT_LAND_HW <= b.leaf1);
+            : (catX >= b.leaf0 - trunkPad && catX - CAT_LAND_HW <= b.leaf1);
           if (hit) {
             catY = b.y;
             catVy = BOUNCE_VY;
             catSquash = -0.4;
             b.bounceAnim = 1;
-            b.collapsed = true;
-            b.collapseProgress = 0;
-            if (b.side !== 'both') leftGround = true;
+            if (b.side !== 'both') {
+              b.collapsed = true;
+              b.collapseProgress = 0;
+              leftGround = true;
+            }
             burstParticles(catX, b.y + 2, COL.leafHi, 6, 95);
             burstParticles(catX, b.y - 4, COL.branch, 6, 115);
             playTone(280, 560, 0.11, 'sine', 0.08);
