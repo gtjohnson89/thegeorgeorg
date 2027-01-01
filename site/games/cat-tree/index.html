@@ -808,8 +808,8 @@
     };
     branches.push(b);
 
-    // Spawn goofy dogs (never on branch 1)
-    if (idx >= 2) {
+    // Spawn goofy dogs (never on the first three branches above the ground)
+    if (idx >= 4) {
       const dogChance = 0.42 + diff * 0.34;
       if (Math.random() < dogChance) {
         const minX = leaf0 + DOG_VISUAL_HW + 4;
