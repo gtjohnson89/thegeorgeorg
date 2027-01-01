@@ -785,14 +785,14 @@
     // Alternate sides mostly, occasionally same side for variety
     nextSide = Math.random() < 0.84 ? (side === 'left' ? 'right' : 'left') : side;
 
-    const len = rand(124 - diff * 14, 152 - diff * 16);
+    const len = rand(136 - diff * 15, 167 - diff * 18);
     let leaf0, leaf1;
     if (side === 'left') {
       leaf1 = TRUNK_X - TRUNK_HW + 2;
-      leaf0 = Math.max(12, leaf1 - len);
+      leaf0 = Math.max(2, leaf1 - len);
     } else {
       leaf0 = TRUNK_X + TRUNK_HW - 2;
-      leaf1 = Math.min(VIEW_W - 12, leaf0 + len);
+      leaf1 = Math.min(VIEW_W - 2, leaf0 + len);
     }
 
     const b = {
@@ -816,14 +816,14 @@
         const maxX = leaf1 - DOG_VISUAL_HW - 4;
         if (maxX - minX >= 28) {
           const usableW = leaf1 - leaf0;
-          const twoDogChance = diff > 0.25 && usableW >= 122 ? 0.14 + diff * 0.18 : 0;
+          const twoDogChance = diff > 0.25 && usableW >= 134 ? 0.14 + diff * 0.18 : 0;
           if (Math.random() < twoDogChance) {
             // Ensure branch is wide enough to guarantee a generous clear landing spot (>= 64px)
-            const targetLen = rand(148, 158);
+            const targetLen = rand(163, 169);
             if (side === 'left') {
-              b.leaf0 = Math.max(10, b.leaf1 - targetLen);
+              b.leaf0 = Math.max(2, b.leaf1 - targetLen);
             } else {
-              b.leaf1 = Math.min(VIEW_W - 10, b.leaf0 + targetLen);
+              b.leaf1 = Math.min(VIEW_W - 2, b.leaf0 + targetLen);
             }
             const bMin = b.leaf0 + DOG_VISUAL_HW + 2;
             const bMax = b.leaf1 - DOG_VISUAL_HW - 2;
