@@ -63,6 +63,10 @@
   }
   .overlay.hidden {
     opacity: 0;
+    visibility: hidden;
+    pointer-events: none !important;
+  }
+  .overlay.hidden * {
     pointer-events: none !important;
   }
   .overlay.active {
@@ -75,7 +79,7 @@
     gap: 12px;
     padding: max(18px, env(safe-area-inset-top, 18px)) 16px max(22px, env(safe-area-inset-bottom, 22px));
     background: linear-gradient(180deg, rgba(43,31,26,0.22) 0%, rgba(43,31,26,0.12) 45%, rgba(43,31,26,0.44) 100%);
-    overflow-y: auto;
+    touch-action: none;
   }
 
   .title-badge {
@@ -3382,12 +3386,17 @@
       clearTimeout(wheelSnapTimer);
       wheelSnapTimer = setTimeout(onWheelSettled, 90);
     }, { passive: true });
+    playerWheel.addEventListener('touchstart', stop, { passive: true });
+    playerWheel.addEventListener('touchmove', stop, { passive: true });
+    playerWheel.addEventListener('touchend', stop, { passive: true });
+    playerWheel.addEventListener('touchcancel', stop, { passive: true });
     playerWheel.addEventListener('pointerdown', (e) => {
       stop(e);
       if (e.pointerType === 'touch') return;
       wheelDrag = { id: e.pointerId, y: e.clientY, top: playerWheel.scrollTop, moved: false };
     });
     playerWheel.addEventListener('pointermove', (e) => {
+      stop(e);
       if (!wheelDrag || e.pointerId !== wheelDrag.id) return;
       const dy = e.clientY - wheelDrag.y;
       if (Math.abs(dy) > 4) wheelDrag.moved = true;
