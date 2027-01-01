@@ -134,6 +134,35 @@
     flex-shrink: 0;
   }
   .play-btn:active { transform: translateY(3px); box-shadow: 0 3px 0 #b82338; }
+  .confirm-title {
+    margin: 6px 0 18px;
+    font-size: 22px;
+    font-weight: 900;
+    line-height: 1.25;
+    color: #12263a;
+    word-break: break-word;
+  }
+  .confirm-actions {
+    display: flex;
+    gap: 10px;
+    align-items: stretch;
+  }
+  .confirm-actions .play-btn { width: auto; flex: 1; }
+  .back-btn {
+    flex: 0 0 auto;
+    min-width: 104px;
+    border: none;
+    border-radius: 16px;
+    padding: 14px 18px;
+    background: #eef7fc;
+    color: #0077b6;
+    font-size: 18px;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 6px 0 #b7d7ea;
+    transition: transform 0.08s ease;
+  }
+  .back-btn:active { transform: translateY(3px); box-shadow: 0 3px 0 #b7d7ea; }
   .player-picker {
     margin: 0 0 6px; pointer-events: auto;
     --wheel-row: 36px;
@@ -267,7 +296,7 @@
     .player-picker { --wheel-row: 32px; --wheel-pad-x: 8px; --wheel-col-played: 78px; }
     .player-label { font-size: 17px; margin-bottom: 6px; }
     .playing-as { margin: 6px 2px 8px; font-size: 15px; }
-    .play-btn { padding: 12px 16px; font-size: 17px; }
+    .play-btn, .back-btn { padding: 12px 16px; font-size: 17px; }
   }
   .scoreboard {
     text-align: left; margin: 0 0 10px; background: #eef7fc; border: 1.5px solid #cde8f6;
@@ -341,6 +370,16 @@
     </div>
     <div class="playing-as" id="playingAsLine" aria-live="polite">Playing as: Walker</div>
     <button class="play-btn" id="startBtn" type="button">TAP TO BOUNCE</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="confirmOverlay">
+  <div class="card">
+    <h2 class="confirm-title" id="confirmText">Confirm you're playing as Walker</h2>
+    <div class="confirm-actions">
+      <button class="back-btn" id="confirmBackBtn" type="button">Back</button>
+      <button class="play-btn" id="confirmPlayBtn" type="button">Play</button>
+    </div>
   </div>
 </div>
 
@@ -2180,6 +2219,10 @@
   const muteBtn = document.getElementById("muteBtn");
   const hintPill = document.getElementById("hintPill");
   const titleOverlay = document.getElementById("titleOverlay");
+  const confirmOverlay = document.getElementById("confirmOverlay");
+  const confirmText = document.getElementById("confirmText");
+  const confirmBackBtn = document.getElementById("confirmBackBtn");
+  const confirmPlayBtn = document.getElementById("confirmPlayBtn");
   const deathOverlay = document.getElementById("deathOverlay");
   const deathTitle = document.getElementById("deathTitle");
   const deathPlayer = document.getElementById("deathPlayer");
@@ -2841,6 +2884,7 @@
     applyCamera(0.016, true);
 
     deathOverlay.classList.add("hidden");
+    if (confirmOverlay) confirmOverlay.classList.add("hidden");
     if (startPlaying) {
       gameState = "playing";
       titleOverlay.classList.add("hidden");
@@ -3210,14 +3254,9 @@
   const DRAG_RADIUS = 62;
 
   function onPointerDown(e) {
-    if (e.target.closest("button, input, textarea, select, .player-picker, .scoreboard, label")) return;
+    if (e.target.closest("button, input, textarea, select, .player-picker, .scoreboard, label, #confirmOverlay")) return;
     unlockAudio();
     if (gameState === "title") {
-      readPlayerFromUI().then((ok) => {
-        if (!ok) return;
-        updateHudTexts();
-        resetRun(true);
-      });
       return;
     }
     if (gameState === "dead") {
@@ -3274,12 +3313,6 @@
     keys[e.code] = true;
     if (e.code === "Space" && (gameState === "title" || gameState === "dead")) {
       if (gameState === "title") {
-        readPlayerFromUI().then((ok) => {
-          if (!ok) return;
-          updateHudTexts();
-          unlockAudio();
-          resetRun(true);
-        });
         return;
       }
       unlockAudio();
@@ -3294,15 +3327,57 @@
     steerZ = (keys.ArrowUp || keys.KeyW ? 1 : 0) - (keys.ArrowDown || keys.KeyS ? 1 : 0);
   }
 
-  startBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
+  function showPickerScreen() {
+    if (titleOverlay) titleOverlay.classList.remove("hidden");
+    if (confirmOverlay) confirmOverlay.classList.add("hidden");
+    renderPlayerWheel(false);
+    scrollWheelToName(currentPlayerName, true);
+  }
+
+  function showConfirmScreen() {
+    const go = () => {
+      if (confirmText) confirmText.textContent = "Confirm you're playing as " + currentPlayerName;
+      if (titleOverlay) titleOverlay.classList.add("hidden");
+      if (confirmOverlay) confirmOverlay.classList.remove("hidden");
+    };
     readPlayerFromUI().then((ok) => {
       if (!ok) return;
+      updateHudTexts();
+      go();
+    });
+  }
+
+  [titleOverlay, confirmOverlay].forEach((el) => {
+    if (!el) return;
+    el.addEventListener("touchstart", (e) => e.stopPropagation(), { passive: true });
+    el.addEventListener("touchmove", (e) => e.stopPropagation(), { passive: true });
+    el.addEventListener("touchend", (e) => e.stopPropagation(), { passive: true });
+    el.addEventListener("pointerdown", (e) => e.stopPropagation());
+    el.addEventListener("mousedown", (e) => e.stopPropagation());
+  });
+
+  startBtn.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    unlockAudio();
+    showConfirmScreen();
+  });
+  if (confirmBackBtn) {
+    confirmBackBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      showPickerScreen();
+    });
+  }
+  if (confirmPlayBtn) {
+    confirmPlayBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
       updateHudTexts();
       unlockAudio();
       resetRun(true);
     });
-  });
+  }
   retryBtn.addEventListener("click", (e) => {
     e.stopPropagation();
     unlockAudio();
